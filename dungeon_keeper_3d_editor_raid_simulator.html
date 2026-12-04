@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Underlord's Sanctum - 3D Dungeon Editor & LAN Raid Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js & OrbitControls via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --stone-dark: #141218;
+            --stone-mid: #1f1b24;
+            --stone-light: #2e2836;
+            --gold-bright: #f5c542;
+            --gold-dim: #9e7b24;
+            --crimson: #b91c1c;
+            --crimson-glow: #ef4444;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #09080b;
+            font-family: 'Inter', sans-serif;
+            color: #e5e1e6;
+            user-select: none;
+        }
+        .font-fantasy {
+            font-family: 'Cinzel', serif;
+        }
+        /* Stone & Gold Dark Fantasy UI Styling */
+        .dk-panel {
+            background: linear-gradient(180deg, rgba(31, 27, 36, 0.95) 0%, rgba(18, 15, 22, 0.97) 100%);
+            border: 2px solid #4a3f35;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(245, 197, 66, 0.2);
+            border-radius: 8px;
+        }
+        .dk-btn {
+            background: linear-gradient(180deg, #2d2633 0%, #1c1721 100%);
+            border: 1px solid #594a3c;
+            color: #dcd6df;
+            transition: all 0.15s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
+        }
+        .dk-btn:hover {
+            border-color: var(--gold-bright);
+            background: linear-gradient(180deg, #3b3242 0%, #251f2b 100%);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+        .dk-btn.active {
+            border: 2px solid var(--gold-bright);
+            background: linear-gradient(180deg, #4a3520 0%, #291c11 100%);
+            color: var(--gold-bright);
+            box-shadow: 0 0 12px rgba(245, 197, 66, 0.45), inset 0 0 8px rgba(245, 197, 66, 0.25);
+        }
+        .dk-btn-crimson {
+            background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%);
+            border: 1px solid #ef4444;
+            color: #fecaca;
+            box-shadow: 0 0 14px rgba(220, 38, 38, 0.45);
+        }
+        .dk-btn-crimson:hover {
+            background: linear-gradient(180deg, #991b1b 0%, #5c0d0d 100%);
+            color: #fff;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.7);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #120f16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4a3f35;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--gold-dim);
+        }
+        /* Floating 2D Overlays (Health Bars & Damage Popups) */
+        .floating-hp-bar {
+            position: absolute;
+            width: 38px;
+            height: 5px;
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid #000;
+            border-radius: 2px;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            overflow: hidden;
+            z-index: 15;
+        }
+        .floating-hp-fill {
+            height: 100%;
+            transition: width 0.1s linear;
+        }
+        .damage-popup {
+            position: absolute;
+            font-family: 'Cinzel', serif;
+            font-weight: 900;
+            font-size: 14px;
+            pointer-events: none;
+            text-shadow: 0 2px 4px #000, 0 0 6px #000;
+            animation: floatUpFade 1s ease-out forwards;
+            z-index: 25;
+            transform: translate(-50%, -50%);
+        }
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.9); }
+            25% { transform: translate(-50%, -110%) scale(1.15); }
+            100% { opacity: 0; transform: translate(-50%, -220%) scale(0.95); }
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+        .hud-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 20;
+        }
+        .hud-interactive {
+            pointer-events: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D WebGL Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- Dynamic 2D Floating Overlays (Health bars & Combat Damage numbers) -->
+    <div id="floating-ui-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- Main HUD Layer -->
+    <div class="hud-layer flex flex-col justify-between p-2 sm:p-4">
+
+        <!-- TOP BAR: Resources, Mode Status & LAN / Raid Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Left: Title & Treasury -->
+            <div class="dk-panel hud-interactive px-3 py-2 flex items-center gap-4">
+                <div>
+                    <h1 class="font-fantasy text-sm sm:text-lg font-bold tracking-wider text-amber-400 leading-tight">
+                        UNDERLORD'S SANCTUM
+                    </h1>
+                    <p class="text-[10px] sm:text-xs text-stone-400">3D Dungeon Architect & LAN Raid Engine</p>
+                </div>
+
+                <div class="h-7 w-[1px] bg-stone-700"></div>
+
+                <!-- Gold Counter -->
+                <div class="flex items-center gap-2 bg-black/50 px-3 py-1 rounded border border-amber-700/50">
+                    <span class="text-amber-400 text-base">🪙</span>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-stone-400">Treasury</div>
+                        <div id="gold-display" class="font-fantasy font-bold text-amber-300 text-sm sm:text-base">5,000</div>
+                    </div>
+                </div>
+
+                <!-- Dungeon Stats -->
+                <div class="hidden md:flex items-center gap-3 text-xs">
+                    <div class="bg-black/40 px-2.5 py-1 rounded border border-stone-700/60">
+                        <span class="text-stone-400">Defenders:</span>
+                        <span id="defender-count" class="font-bold text-purple-300 ml-1">0</span>
+                    </div>
+                    <div class="bg-black/40 px-2.5 py-1 rounded border border-stone-700/60">
+                        <span class="text-stone-400">Loot Value:</span>
+                        <span id="loot-value-display" class="font-bold text-amber-300 ml-1">0g</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: LAN Browser, Export/Import & Raid Trigger -->
+            <div class="dk-panel hud-interactive px-3 py-2 flex flex-wrap items-center gap-2">
+                <button onclick="openLanModal()" class="dk-btn px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5">
+                    <span>🌐</span>
+                    <span>LAN Lobby</span>
+                    <span class="bg-emerald-900/80 text-emerald-300 border border-emerald-600/50 text-[10px] px-1.5 rounded-full">3 Online</span>
+                </button>
+
+                <button onclick="openJsonModal()" class="dk-btn px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5" title="Export or Import Dungeon JSON for Node.js server.js">
+                    <span>📜</span>
+                    <span class="hidden sm:inline">Map JSON</span>
+                </button>
+
+                <button id="raid-toggle-btn" onclick="toggleRaidSimulation()" class="dk-btn-crimson px-3.5 py-1.5 rounded text-xs sm:text-sm font-fantasy font-bold tracking-wide flex items-center gap-1.5 cursor-pointer">
+                    <span id="raid-btn-icon">⚔️</span>
+                    <span id="raid-btn-text">LAUNCH RAID TEST</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- MIDDLE AREA: Left Warband Roster & Right Live Event Log -->
+        <div class="flex-1 flex items-center justify-between my-2 pointer-events-none">
+
+            <!-- Left Collapsible Panel: Hire Raider Warband -->
+            <div class="dk-panel hud-interactive w-60 sm:w-64 max-h-[62vh] flex flex-col overflow-hidden">
+                <div class="px-3 py-2 border-b border-stone-700/80 bg-black/40 flex items-center justify-between">
+                    <span class="font-fantasy text-xs font-bold text-amber-400 tracking-wider">⚔️ HIRE RAID WARBAND</span>
+                    <span id="warband-count-badge" class="text-[11px] bg-amber-950 text-amber-300 border border-amber-700/60 px-2 py-0.5 rounded font-bold">0 / 8</span>
+                </div>
+
+                <div class="p-2 overflow-y-auto space-y-1.5 flex-1" id="hire-roster-list">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Current Hired Warband Strip -->
+                <div class="p-2 border-t border-stone-700/80 bg-black/50">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] uppercase tracking-wider text-stone-400">Active Raid Squad</span>
+                        <button onclick="clearWarband()" class="text-[10px] text-red-400 hover:text-red-300 underline">Dismiss All</button>
+                    </div>
+                    <div id="active-warband-chips" class="flex flex-wrap gap-1 min-h-[26px]">
+                        <span class="text-[11px] text-stone-500 italic">No raiders hired yet...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Live Dungeon & Combat Log + Camera Helper -->
+            <div class="hidden sm:flex flex-col gap-2 w-64 max-h-[62vh]">
+                <div class="dk-panel hud-interactive flex flex-col h-56 overflow-hidden">
+                    <div class="px-3 py-1.5 border-b border-stone-700/80 bg-black/40 flex items-center justify-between">
+                        <span class="font-fantasy text-xs font-bold text-amber-400 tracking-wider">📜 UNDERWORLD CHRONICLE</span>
+                        <span id="sim-status-pill" class="text-[10px] px-1.5 py-0.5 rounded bg-stone-800 text-stone-300 border border-stone-600">BUILD MODE</span>
+                    </div>
+                    <div id="event-log" class="p-2.5 overflow-y-auto flex-1 space-y-1.5 text-xs font-mono leading-snug">
+                        <!-- Event logs injected here -->
+                    </div>
+                </div>
+
+                <!-- Controls Legend -->
+                <div class="dk-panel hud-interactive p-2.5 text-[11px] text-stone-300 space-y-1">
+                    <div class="font-fantasy text-amber-400 font-bold text-xs mb-1">CONTROLS</div>
+                    <div class="flex justify-between"><span class="text-stone-400">Left Click / Drag:</span> <span>Paint Tile / Place</span></div>
+                    <div class="flex justify-between"><span class="text-stone-400">Right Drag:</span> <span>Rotate Camera</span></div>
+                    <div class="flex justify-between"><span class="text-stone-400">Middle Drag / WASD:</span> <span>Pan Map</span></div>
+                    <div class="flex justify-between"><span class="text-stone-400">Scroll Wheel:</span> <span>Zoom In / Out</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM BAR: Dungeon Architect Palette -->
+        <div class="flex justify-center">
+            <div id="editor-toolbar" class="dk-panel hud-interactive p-2 max-w-full overflow-x-auto">
+                <!-- Category Tabs -->
+                <div class="flex items-center gap-1.5 mb-2 border-b border-stone-700/70 pb-1.5">
+                    <button onclick="setToolCategory('terrain')" id="tab-terrain" class="dk-btn active px-3 py-1 rounded text-xs font-fantasy font-bold">
+                        ⛏️ TERRAIN & ROOMS
+                    </button>
+                    <button onclick="setToolCategory('creatures')" id="tab-creatures" class="dk-btn px-3 py-1 rounded text-xs font-fantasy font-bold">
+                        👹 DEFENDERS
+                    </button>
+                    <button onclick="setToolCategory('loot_traps')" id="tab-loot_traps" class="dk-btn px-3 py-1 rounded text-xs font-fantasy font-bold">
+                        💎 TREASURE & TRAPS
+                    </button>
+                    <div class="flex-1"></div>
+                    <button onclick="resetDefaultDungeon()" class="dk-btn px-2.5 py-1 rounded text-[11px] text-stone-300" title="Reset to starter layout">
+                        ↺ Reset Map
+                    </button>
+                </div>
+
+                <!-- Tool Buttons Container -->
+                <div id="tool-buttons-row" class="flex items-center gap-2 min-w-max">
+                    <!-- Populated dynamically by category -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 1: LAN Server Browser (Simulated LAN Discovery + Node.js Guide) -->
+    <div id="lan-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="dk-panel max-w-2xl w-full p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-stone-700 pb-3">
+                <div>
+                    <h2 class="font-fantasy text-xl font-bold text-amber-400">🌐 LAN UNDERWORLD LOBBY</h2>
+                    <p class="text-xs text-stone-400">Connect to neighboring Keepers via Node.js <code class="text-amber-300">server.js</code> on local network</p>
+                </div>
+                <button onclick="closeModal('lan-modal')" class="dk-btn px-2.5 py-1 rounded text-xs">✕</button>
+            </div>
+
+            <!-- Simulated LAN Connection Bar -->
+            <div class="flex flex-col sm:flex-row gap-2 bg-black/50 p-3 rounded border border-stone-700">
+                <input id="lan-host-input" type="text" value="http://192.168.1.42:3000" class="flex-1 bg-stone-900 border border-stone-600 rounded px-3 py-1.5 text-xs text-amber-200 font-mono focus:outline-none focus:border-amber-400">
+                <button onclick="simulateLanSync()" class="dk-btn px-4 py-1.5 rounded text-xs font-bold text-emerald-300 border-emerald-700">
+                    🔄 Scan LAN Peers
+                </button>
+            </div>
+
+            <!-- Peer Dungeons List -->
+            <div class="space-y-2 max-h-60 overflow-y-auto" id="lan-peer-list">
+                <!-- Populated by JS -->
+            </div>
+
+            <div class="bg-amber-950/30 border border-amber-800/50 rounded p-3 text-xs text-amber-200/90">
+                <strong>LAN Multiplayer Ready:</strong> Selecting a peer's dungeon loads their layout into your 3D arena so your hired Heroes & Warband can invade and loot their treasury!
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Dungeon JSON Export / Import -->
+    <div id="json-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="dk-panel max-w-xl w-full p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-stone-700 pb-3">
+                <div>
+                    <h2 class="font-fantasy text-lg font-bold text-amber-400">📜 DUNGEON STATE SERIALIZER (JSON)</h2>
+                    <p class="text-xs text-stone-400">Payload format transmitted to <code class="text-amber-300">socket.emit('save_dungeon', data)</code></p>
+                </div>
+                <button onclick="closeModal('json-modal')" class="dk-btn px-2.5 py-1 rounded text-xs">✕</button>
+            </div>
+
+            <textarea id="json-textarea" rows="10" class="w-full bg-black/70 border border-stone-700 rounded p-3 font-mono text-xs text-emerald-300 focus:outline-none focus:border-amber-400"></textarea>
+
+            <div class="flex justify-end gap-2">
+                <button onclick="copyDungeonJson()" class="dk-btn px-3 py-1.5 rounded text-xs font-semibold">📋 Copy JSON</button>
+                <button onclick="importDungeonJson()" class="dk-btn-crimson px-4 py-1.5 rounded text-xs font-bold">📥 Load JSON into 3D Map</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Notification Toast -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-opacity duration-300 opacity-0">
+        <div id="toast-msg" class="dk-panel px-4 py-2 text-xs sm:text-sm font-fantasy font-bold text-amber-300 border-amber-500 shadow-2xl"></div>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * UNDERLORD'S SANCTUM - 3D DUNGEON KEEPER EDITOR & RAID ENGINE
+ * ============================================================================
+ * Architecture:
+ * 1. Procedural Canvas Textures (Stone, Dirt, Gold Treasury, Lair, Lava/Magic)
+ * 2. 20x20 Grid State + Three.js Scene, Lighting, Shadows & OrbitControls
+ * 3. Stylized Low-Poly 3D Mesh Builders (Dungeon Heart, Portal, Creatures, Heroes, Traps, Chests)
+ * 4. A* Pathfinding Engine on 2D Navigation Grid
+ * 5. Real-Time Raid Simulation Loop (Movement, Trap Triggers, Combat, Loot Stealing & Extraction)
+ */
+
+// --- CONSTANTS & CONFIGURATION ---
+const GRID_SIZE = 20;
+const TILE_SIZE = 2.0;
+const HALF_WORLD = (GRID_SIZE * TILE_SIZE) / 2;
+
+// Tile Types
+const TILE = {
+    SOLID_ROCK: 0,   // Indestructible perimeter rock
+    DIRT: 1,         // Diggable earth wall
+    FLOOR: 2,        // Claimed dark stone dungeon floor
+    TREASURY: 3,     // Gold-inlaid floor tile
+    LAIR: 4,         // Crimson/purple creature resting floor
+    HEART: 5,        // Dungeon Heart tile
+    PORTAL: 6        // Hero Entrance Gate tile
+};
+
+// Tool Catalog
+const TOOLS = {
+    terrain: [
+        { id: 'dig', name: 'Dig Dirt', cost: 10, icon: '⛏️', desc: 'Carve dirt wall into floor' },
+        { id: 'wall', name: 'Dirt Wall', cost: 25, icon: '🧱', desc: 'Build earth wall' },
+        { id: 'floor', name: 'Claim Floor', cost: 15, icon: '⬛', desc: 'Standard dungeon stone' },
+        { id: 'treasury', name: 'Treasury', cost: 50, icon: '🟨', desc: 'Gold-trimmed vault tile' },
+        { id: 'lair', name: 'Lair Tile', cost: 40, icon: '🟥', desc: 'Boosts defender regen' },
+        { id: 'heart', name: 'Dungeon Heart', cost: 0, icon: '💜', desc: 'Move core (1 per map)' },
+        { id: 'portal', name: 'Hero Portal', cost: 0, icon: '🌀', desc: 'Invader spawn gate' }
+    ],
+    creatures: [
+        { id: 'imp', name: 'Imp', cost: 100, icon: '👺', hp: 90, atk: 14, speed: 3.4, range: 1.4, color: 0xd97706, desc: 'Fast worker & skirmisher' },
+        { id: 'warlock', name: 'Warlock', cost: 250, icon: '🧙‍♂️', hp: 130, atk: 28, speed: 2.3, range: 4.5, color: 0x7c3aed, desc: 'Ranged dark fire caster' },
+        { id: 'mistress', name: 'Dark Mistress', cost: 350, icon: '⚡', hp: 160, atk: 36, speed: 3.2, range: 2.0, color: 0xdb2777, desc: 'High-speed lethal assassin' },
+        { id: 'bile_demon', name: 'Bile Demon', cost: 500, icon: '👹', hp: 340, atk: 42, speed: 1.6, range: 1.6, color: 0x16a34a, desc: 'Massive armored tank' },
+        { id: 'erase_entity', name: 'Dismiss', cost: 0, icon: '❌', desc: 'Remove creature/item' }
+    ],
+    loot_traps: [
+        { id: 'gold_chest', name: 'Gold Chest', cost: 500, value: 500, icon: '🧰', desc: '500g bait for raiders' },
+        { id: 'gem_pile', name: 'Gem Hoard', cost: 1000, value: 1000, icon: '💎', desc: '1000g high-value treasure' },
+        { id: 'spike_trap', name: 'Spike Trap', cost: 150, damage: 55, icon: '🗡️', desc: 'Pierces passing raiders' },
+        { id: 'boulder_trap', name: 'Rune Bomb', cost: 250, damage: 110, icon: '💥', desc: 'Explosive AoE detonation' },
+        { id: 'erase_entity', name: 'Remove', cost: 0, icon: '❌', desc: 'Remove treasure/trap' }
+    ]
+};
+
+// Hireable Raider Heroes & Warband Units
+const RAIDER_CATALOG = [
+    { id: 'knight', name: 'Royal Knight', cost: 200, icon: '🛡️', hp: 240, atk: 26, speed: 2.2, range: 1.5, color: 0x3b82f6, role: 'Tank' },
+    { id: 'archer', name: 'Elven Archer', cost: 180, icon: '🏹', hp: 120, atk: 24, speed: 2.8, range: 5.0, color: 0x10b981, role: 'Ranged' },
+    { id: 'wizard', name: 'Battle Wizard', cost: 300, icon: '🔮', hp: 110, atk: 38, speed: 2.3, range: 4.6, color: 0x6366f1, role: 'Caster' },
+    { id: 'dwarf', name: 'Dwarf Sapper', cost: 220, icon: '🪓', hp: 190, atk: 30, speed: 2.5, range: 1.5, color: 0xf59e0b, role: 'Looter' }
+];
+
+// --- GAME STATE ---
+let state = {
+    gold: 5000,
+    activeCategory: 'terrain',
+    selectedTool: 'dig',
+    grid: [],              // 2D array [z][x] of TILE enums
+    entities: [],          // Placed defenders, rewards, and traps
+    hiredWarband: ['knight', 'archer', 'dwarf'], // Starter raid party
+    isRaiding: false,
+    raidUnits: [],         // Active combatants during raid
+    projectiles: [],       // Visual magic/arrow bolts
+    particles: [],         // Visual hit/gold sparks
+    hoveredTile: null,
+    isMouseDown: false
+};
+
+// --- THREE.JS GLOBALS ---
+let scene, camera, renderer, controls, raycaster, mouse;
+let tileMeshes = [];       // 2D array of Three.js meshes for grid tiles
+let entityMeshes = new Map(); // entity.id -> THREE.Group
+let raidUnitMeshes = new Map(); // unit.id -> THREE.Group
+let cursorMesh, groundPlane;
+let textures = {};
+let clock = new THREE.Clock();
+let keysPressed = {};
+
+// ============================================================================
+// 1. PROCEDURAL TEXTURE GENERATOR (Zero External Assets)
+// ============================================================================
+function generateProceduralTextures() {
+    function makeTex(drawFn, size = 128) {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        drawFn(ctx, size);
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+    }
+
+    // Claimed Stone Floor
+    textures.floor = makeTex((ctx, s) => {
+        ctx.fillStyle = '#25212b';
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = '#151219';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, s - 4, s - 4);
+        ctx.strokeStyle = '#332d3b';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(8, 8, s - 16, s - 16);
+        for (let i = 0; i < 60; i++) {
+            ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.12)';
+            ctx.fillRect(Math.random() * s, Math.random() * s, 4, 4);
+        }
+    });
+
+    // Dirt Wall
+    textures.dirt = makeTex((ctx, s) => {
+        ctx.fillStyle = '#4a3525';
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 140; i++) {
+            const shades = ['#382619', '#5c4330', '#2b1c12', '#6b4f3a'];
+            ctx.fillStyle = shades[Math.floor(Math.random() * shades.length)];
+            ctx.beginPath();
+            ctx.arc(Math.random() * s, Math.random() * s, 3 + Math.random() * 8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.strokeStyle = '#24170e';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(0, 0, s, s);
+    });
+
+    // Indestructible Perimeter Rock
+    textures.rock = makeTex((ctx, s) => {
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 90; i++) {
+            ctx.fillStyle = Math.random() > 0.5 ? '#27272a' : '#09090b';
+            ctx.fillRect(Math.random() * s, Math.random() * s, 10, 10);
+        }
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(0, 0, s, s);
+    });
+
+    // Treasury Floor (Gold inlay)
+    textures.treasury = makeTex((ctx, s) => {
+        ctx.fillStyle = '#2e2412';
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(6, 6, s - 12, s - 12);
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.moveTo(s / 2, 20);
+        ctx.lineTo(s - 20, s / 2);
+        ctx.lineTo(s / 2, s - 20);
+        ctx.lineTo(20, s / 2);
+        ctx.closePath();
+        ctx.fill();
+    });
+
+    // Lair Floor (Crimson rug/stone)
+    textures.lair = makeTex((ctx, s) => {
+        ctx.fillStyle = '#3b1219';
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(6, 6, s - 12, s - 12);
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fillRect(22, 22, s - 44, s - 44);
+    });
+}
+
+// ============================================================================
+// 2. INITIALIZE THREE.JS SCENE & DEFAULT DUNGEON
+// ============================================================================
+function initThreeJS() {
+    const container = document.getElementById('canvas-container');
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x09070d);
+    scene.fog = new THREE.FogExp2(0x09070d, 0.016);
+
+    camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 28, 26);
+    camera.lookAt(0, 0, 0);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // Camera Controls (Right-click rotate, Middle-click pan, Wheel zoom)
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 2.25;
+    controls.minPolarAngle = 0.25;
+    controls.minDistance = 10;
+    controls.maxDistance = 55;
+    controls.mouseButtons = {
+        LEFT: null, // Reserved for dungeon editing
+        MIDDLE: THREE.MOUSE.PAN,
+        RIGHT: THREE.MOUSE.ROTATE
+    };
+
+    // Atmospheric Dark Fantasy Lighting
+    const ambientLight = new THREE.AmbientLight(0x4c4266, 0.75);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffdcb0, 0.85);
+    dirLight.position.set(18, 35, 20);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 85;
+    const d = 24;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    // Subtle rim light from underneath/opposite side
+    const rimLight = new THREE.DirectionalLight(0x6d28d9, 0.35);
+    rimLight.position.set(-20, 15, -20);
+    scene.add(rimLight);
+
+    // Raycaster & Ground Plane
+    raycaster = new THREE.Raycaster();
+    mouse = new THREE.Vector2();
+    groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+    // 3D Tile Selection Cursor
+    const cursorGeo = new THREE.BoxGeometry(TILE_SIZE * 1.02, 0.25, TILE_SIZE * 1.02);
+    const cursorMat = new THREE.MeshBasicMaterial({
+        color: 0xf5c542,
+        transparent: true,
+        opacity: 0.45,
+        wireframe: false
+    });
+    cursorMesh = new THREE.Mesh(cursorGeo, cursorMat);
+    const wire = new THREE.LineSegments(
+        new THREE.EdgesGeometry(cursorGeo),
+        new THREE.LineBasicMaterial({ color: 0xffe58f })
+    );
+    cursorMesh.add(wire);
+    cursorMesh.visible = false;
+    scene.add(cursorMesh);
+
+    generateProceduralTextures();
+    resetDefaultDungeon();
+    setupInputEvents();
+}
+
+// Grid Coordinate Helpers
+function gridToWorld(gx, gz) {
+    return {
+        x: (gx - GRID_SIZE / 2 + 0.5) * TILE_SIZE,
+        z: (gz - GRID_SIZE / 2 + 0.5) * TILE_SIZE
+    };
+}
+
+function worldToGrid(wx, wz) {
+    const gx = Math.floor((wx + HALF_WORLD) / TILE_SIZE);
+    const gz = Math.floor((wz + HALF_WORLD) / TILE_SIZE);
+    if (gx < 0 || gx >= GRID_SIZE || gz < 0 || gz >= GRID_SIZE) return null;
+    return { x: gx, z: gz };
+}
+
+// ============================================================================
+// 3. DUNGEON MAP GENERATION & 3D TILE RENDERER
+// ============================================================================
+function resetDefaultDungeon() {
+    if (state.isRaiding) stopRaidSimulation();
+
+    // Initialize 20x20 map filled with Dirt and Solid Rock border
+    state.grid = [];
+    for (let z = 0; z < GRID_SIZE; z++) {
+        const row = [];
+        for (let x = 0; x < GRID_SIZE; x++) {
+            if (x === 0 || x === GRID_SIZE - 1 || z === 0 || z === GRID_SIZE - 1) {
+                row.push(TILE.SOLID_ROCK);
+            } else {
+                row.push(TILE.DIRT);
+            }
+        }
+        state.grid.push(row);
+    }
+
+    // Carve out a starter dungeon layout
+    // Hero Entrance Portal at North (x=9..10, z=2)
+    carveRect(8, 2, 11, 5, TILE.FLOOR);
+    state.grid[2][9] = TILE.PORTAL;
+
+    // Central Winding Corridor & Guard Room
+    carveRect(9, 5, 10, 9, TILE.FLOOR);
+    carveRect(6, 8, 13, 11, TILE.FLOOR);
+
+    // Lair Wing (West)
+    carveRect(3, 8, 5, 11, TILE.LAIR);
+
+    // Treasury Vault (East)
+    carveRect(14, 8, 16, 11, TILE.TREASURY);
+
+    // Corridor to Dungeon Heart (South)
+    carveRect(9, 11, 10, 14, TILE.FLOOR);
+    carveRect(7, 14, 12, 17, TILE.FLOOR);
+    state.grid[16][9] = TILE.HEART;
+
+    // Place Starter Defenders, Treasures & Traps
+    state.entities = [
+        { id: uid(), category: 'loot_traps', type: 'gold_chest', x: 15, z: 9, value: 500 },
+        { id: uid(), category: 'loot_traps', type: 'gem_pile', x: 15, z: 10, value: 1000 },
+        { id: uid(), category: 'loot_traps', type: 'gold_chest', x: 8, z: 16, value: 500 },
+        { id: uid(), category: 'loot_traps', type: 'spike_trap', x: 9, z: 6, damage: 55 },
+        { id: uid(), category: 'loot_traps', type: 'boulder_trap', x: 12, z: 9, damage: 110 },
+        { id: uid(), category: 'creatures', type: 'imp', x: 7, z: 9 },
+        { id: uid(), category: 'creatures', type: 'warlock', x: 4, z: 10 },
+        { id: uid(), category: 'creatures', type: 'mistress', x: 11, z: 10 },
+        { id: uid(), category: 'creatures', type: 'bile_demon', x: 9, z: 14 }
+    ];
+
+    rebuildEntire3DScene();
+    updateUIStats();
+    addLog('Sanctum initialized. Carve rooms, place traps, or launch a raid!', 'text-amber-300');
+}
+
+function carveRect(x1, z1, x2, z2, tileType) {
+    for (let z = z1; z <= z2; z++) {
+        for (let x = x1; x <= x2; x++) {
+            if (x > 0 && x < GRID_SIZE - 1 && z > 0 && z < GRID_SIZE - 1) {
+                state.grid[z][x] = tileType;
+            }
+        }
+    }
+}
+
+function rebuildEntire3DScene() {
+    // Clear existing tile meshes
+    for (let z = 0; z < tileMeshes.length; z++) {
+        for (let x = 0; x < tileMeshes[z].length; x++) {
+            if (tileMeshes[z][x]) scene.remove(tileMeshes[z][x]);
+        }
+    }
+    tileMeshes = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+
+    for (let z = 0; z < GRID_SIZE; z++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+            updateTileMesh(x, z);
+        }
+    }
+
+    // Clear and rebuild all entity meshes
+    for (const mesh of entityMeshes.values()) scene.remove(mesh);
+    entityMeshes.clear();
+
+    for (const ent of state.entities) {
+        spawnEntityMesh(ent);
+    }
+}
+
+function updateTileMesh(x, z) {
+    if (tileMeshes[z][x]) {
+        scene.remove(tileMeshes[z][x]);
+        tileMeshes[z][x] = null;
+    }
+
+    const type = state.grid[z][x];
+    const pos = gridToWorld(x, z);
+    const group = new THREE.Group();
+    group.position.set(pos.x, 0, pos.z);
+
+    const isWall = (type === TILE.SOLID_ROCK || type === TILE.DIRT);
+    const height = isWall ? 2.2 : 0.3;
+
+    let mat;
+    if (type === TILE.SOLID_ROCK) {
+        mat = new THREE.MeshStandardMaterial({ map: textures.rock, roughness: 0.9 });
+    } else if (type === TILE.DIRT) {
+        mat = new THREE.MeshStandardMaterial({ map: textures.dirt, roughness: 0.85 });
+    } else if (type === TILE.TREASURY) {
+        mat = new THREE.MeshStandardMaterial({ map: textures.treasury, roughness: 0.4, metalness: 0.3 });
+    } else if (type === TILE.LAIR) {
+        mat = new THREE.MeshStandardMaterial({ map: textures.lair, roughness: 0.7 });
+    } else {
+        mat = new THREE.MeshStandardMaterial({ map: textures.floor, roughness: 0.75 });
+    }
+
+    const geo = new THREE.BoxGeometry(TILE_SIZE, height, TILE_SIZE);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = isWall ? height / 2 : -0.15;
+    mesh.castShadow = isWall;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+
+    // Special Landmark Structures: Dungeon Heart & Hero Portal
+    if (type === TILE.HEART) {
+        const heartGroup = createDungeonHeartMesh();
+        group.add(heartGroup);
+        group.userData.animatedPart = heartGroup.userData.crystal;
+    } else if (type === TILE.PORTAL) {
+        const portalGroup = createHeroPortalMesh();
+        group.add(portalGroup);
+        group.userData.animatedPart = portalGroup.userData.ring;
+    }
+
+    scene.add(group);
+    tileMeshes[z][x] = group;
+}
+
+// ============================================================================
+// 4. STYLIZED LOW-POLY 3D MESH BUILDERS
+// ============================================================================
+function createDungeonHeartMesh() {
+    const g = new THREE.Group();
+    // Stone Pedestal
+    const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.7, 0.9, 0.4, 8),
+        new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.6 })
+    );
+    base.position.y = 0.2;
+    g.add(base);
+
+    // Floating Pulsing Dark Crystal Heart
+    const crystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.65, 0),
+        new THREE.MeshStandardMaterial({
+            color: 0xa855f7,
+            emissive: 0x7e22ce,
+            emissiveIntensity: 0.9,
+            roughness: 0.2
+        })
+    );
+    crystal.position.y = 1.3;
+    crystal.castShadow = true;
+    g.add(crystal);
+
+    const light = new THREE.PointLight(0xa855f7, 1.8, 9);
+    light.position.y = 1.6;
+    g.add(light);
+
+    g.userData.crystal = crystal;
+    return g;
+}
+
+function createHeroPortalMesh() {
+    const g = new THREE.Group();
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x52525b, roughness: 0.5 });
+
+    const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2.0, 0.45), pillarMat);
+    leftPillar.position.set(-0.7, 1.0, 0);
+    leftPillar.castShadow = true;
+    g.add(leftPillar);
+
+    const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2.0, 0.45), pillarMat);
+    rightPillar.position.set(0.7, 1.0, 0);
+    rightPillar.castShadow = true;
+    g.add(rightPillar);
+
+    const arch = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.35, 0.5), pillarMat);
+    arch.position.set(0, 2.0, 0);
+    g.add(arch);
+
+    // Glowing Cyan Vortex Ring
+    const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.52, 0.08, 8, 20),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    ring.position.set(0, 1.05, 0);
+    g.add(ring);
+
+    const light = new THREE.PointLight(0x38bdf8, 1.4, 8);
+    light.position.set(0, 1.2, 0.3);
+    g.add(light);
+
+    g.userData.ring = ring;
+    return g;
+}
+
+function createCharacterMesh(archetype, isHero = false) {
+    const g = new THREE.Group();
+
+    const catalog = isHero
+        ? RAIDER_CATALOG.find(c => c.id === archetype)
+        : TOOLS.creatures.find(c => c.id === archetype);
+
+    const color = catalog ? catalog.color : 0xffffff;
+    const isLarge = (archetype === 'bile_demon');
+    const scale = isLarge ? 1.35 : 1.0;
+
+    // Team Ring Base (Red/Purple for Defenders, Cyan/Blue for Raiders)
+    const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.42 * scale, 0.54 * scale, 20),
+        new THREE.MeshBasicMaterial({
+            color: isHero ? 0x38bdf8 : 0xef4444,
+            side: THREE.DoubleSide
+        })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.03;
+    g.add(ring);
+
+    // Torso
+    const torsoGeo = isLarge
+        ? new THREE.DodecahedronGeometry(0.55, 0)
+        : new THREE.CylinderGeometry(0.28, 0.36, 0.85, 8);
+    const torsoMat = new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
+    const torso = new THREE.Mesh(torsoGeo, torsoMat);
+    torso.position.y = isLarge ? 0.65 : 0.5;
+    torso.castShadow = true;
+    g.add(torso);
+
+    // Head
+    const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26 * scale, 10, 10),
+        new THREE.MeshStandardMaterial({ color: isHero ? 0xfde68a : 0xd6d3d1, roughness: 0.6 })
+    );
+    head.position.y = isLarge ? 1.25 : 1.1;
+    head.castShadow = true;
+    g.add(head);
+
+    // Archetype Visual Flair (Horns, Hat, Shield, Weapon)
+    if (archetype === 'imp' || archetype === 'bile_demon') {
+        const hornGeo = new THREE.ConeGeometry(0.07, 0.3, 5);
+        const hornMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7 });
+        const h1 = new THREE.Mesh(hornGeo, hornMat);
+        h1.position.set(-0.16 * scale, head.position.y + 0.22, 0);
+        h1.rotation.z = 0.3;
+        const h2 = h1.clone();
+        h2.position.x = 0.16 * scale;
+        h2.rotation.z = -0.3;
+        g.add(h1, h2);
+    } else if (archetype === 'warlock' || archetype === 'wizard') {
+        const hat = new THREE.Mesh(
+            new THREE.ConeGeometry(0.32, 0.65, 8),
+            new THREE.MeshStandardMaterial({ color: archetype === 'warlock' ? 0x4c1d95 : 0x1d4ed8 })
+        );
+        hat.position.y = 1.5;
+        g.add(hat);
+    } else if (archetype === 'knight') {
+        const shield = new THREE.Mesh(
+            new THREE.BoxGeometry(0.12, 0.6, 0.45),
+            new THREE.MeshStandardMaterial({ color: 0x93c5fd, metalness: 0.7, roughness: 0.2 })
+        );
+        shield.position.set(-0.38, 0.55, 0.15);
+        g.add(shield);
+    }
+
+    // Weapon / Staff
+    const weapon = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 0.85, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.8 })
+    );
+    weapon.position.set(0.38 * scale, 0.65, 0.25);
+    weapon.rotation.x = 0.45;
+    g.add(weapon);
+
+    g.userData.body = torso;
+    return g;
+}
+
+function spawnEntityMesh(ent) {
+    const pos = gridToWorld(ent.x, ent.z);
+    let group;
+
+    if (ent.category === 'creatures') {
+        group = createCharacterMesh(ent.type, false);
+    } else if (ent.type === 'gold_chest') {
+        group = new THREE.Group();
+        const box = new THREE.Mesh(
+            new THREE.BoxGeometry(0.85, 0.6, 0.6),
+            new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 })
+        );
+        box.position.y = 0.3;
+        box.castShadow = true;
+        const trim = new THREE.Mesh(
+            new THREE.BoxGeometry(0.9, 0.14, 0.64),
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.2 })
+        );
+        trim.position.y = 0.42;
+        group.add(box, trim);
+    } else if (ent.type === 'gem_pile') {
+        group = new THREE.Group();
+        const gemColors = [0xec4899, 0x06b6d4, 0xf59e0b];
+        for (let i = 0; i < 3; i++) {
+            const gem = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.32, 0),
+                new THREE.MeshStandardMaterial({
+                    color: gemColors[i],
+                    emissive: gemColors[i],
+                    emissiveIntensity: 0.4
+                })
+            );
+            gem.position.set((i - 1) * 0.28, 0.35 + (i % 2) * 0.12, (i === 1 ? 0.2 : -0.15));
+            group.add(gem);
+        }
+    } else if (ent.type === 'spike_trap') {
+        group = new THREE.Group();
+        const plate = new THREE.Mesh(
+            new THREE.BoxGeometry(1.4, 0.08, 1.4),
+            new THREE.MeshStandardMaterial({ color: 0x3f3f46, metalness: 0.6 })
+        );
+        plate.position.y = 0.04;
+        group.add(plate);
+        const spikeGeo = new THREE.ConeGeometry(0.08, 0.45, 5);
+        const spikeMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9 });
+        for (let sx = -0.4; sx <= 0.4; sx += 0.4) {
+            for (let sz = -0.4; sz <= 0.4; sz += 0.4) {
+                const s = new THREE.Mesh(spikeGeo, spikeMat);
+                s.position.set(sx, 0.25, sz);
+                group.add(s);
+            }
+        }
+    } else if (ent.type === 'boulder_trap') {
+        group = new THREE.Group();
+        const rune = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.65, 0.65, 0.1, 16),
+            new THREE.MeshStandardMaterial({
+                color: 0xdc2626,
+                emissive: 0x991b1b,
+                emissiveIntensity: 0.8
+            })
+        );
+        rune.position.y = 0.05;
+        group.add(rune);
+    }
+
+    if (group) {
+        group.position.set(pos.x, 0, pos.z);
+        scene.add(group);
+        entityMeshes.set(ent.id, group);
+    }
+}
+
+// ============================================================================
+// 5. DUNGEON EDITOR INTERACTION & RAYCASTING
+// ============================================================================
+function setupInputEvents() {
+    const dom = renderer.domElement;
+
+    dom.addEventListener('pointermove', (e) => {
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        updateCursorRaycast();
+
+        if (state.isMouseDown && !state.isRaiding && state.hoveredTile) {
+            applyToolAt(state.hoveredTile.x, state.hoveredTile.z, true);
+        }
+    });
+
+    dom.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return; // Only Left-Click edits map
+        state.isMouseDown = true;
+        updateCursorRaycast();
+        if (!state.isRaiding && state.hoveredTile) {
+            applyToolAt(state.hoveredTile.x, state.hoveredTile.z, false);
+        }
+    });
+
+    window.addEventListener('pointerup', () => {
+        state.isMouseDown = false;
+    });
+
+    window.addEventListener('keydown', (e) => {
+        keysPressed[e.key.toLowerCase()] = true;
+    });
+    window.addEventListener('keyup', (e) => {
+        keysPressed[e.key.toLowerCase()] = false;
+    });
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+}
+
+function updateCursorRaycast() {
+    if (state.isRaiding) {
+        cursorMesh.visible = false;
+        return;
+    }
+
+    raycaster.setFromCamera(mouse, camera);
+    const hitPoint = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
+        const g = worldToGrid(hitPoint.x, hitPoint.z);
+        if (g) {
+            state.hoveredTile = g;
+            const w = gridToWorld(g.x, g.z);
+            const isWall = state.grid[g.z][g.x] === TILE.DIRT || state.grid[g.z][g.x] === TILE.SOLID_ROCK;
+            cursorMesh.position.set(w.x, isWall ? 2.25 : 0.12, w.z);
+            cursorMesh.visible = true;
+
+            const valid = canApplyToolAt(g.x, g.z);
+            cursorMesh.material.color.setHex(valid ? 0xf5c542 : 0xef4444);
+            return;
+        }
+    }
+    state.hoveredTile = null;
+    cursorMesh.visible = false;
+}
+
+function isWalkableTile(x, z) {
+    if (x < 0 || x >= GRID_SIZE || z < 0 || z >= GRID_SIZE) return false;
+    const t = state.grid[z][x];
+    return t !== TILE.SOLID_ROCK && t !== TILE.DIRT;
+}
+
+function canApplyToolAt(x, z) {
+    const t = state.grid[z][x];
+    if (t === TILE.SOLID_ROCK) return false;
+
+    const tool = state.selectedTool;
+    if (state.activeCategory === 'terrain') {
+        if (tool === 'dig') return t === TILE.DIRT;
+        if (tool === 'wall') return isWalkableTile(x, z) && t !== TILE.HEART && t !== TILE.PORTAL && !getEntityAt(x, z);
+        if (['floor', 'treasury', 'lair'].includes(tool)) return isWalkableTile(x, z) && t !== TILE.HEART && t !== TILE.PORTAL;
+        if (tool === 'heart' || tool === 'portal') return isWalkableTile(x, z) && !getEntityAt(x, z);
+    } else {
+        if (tool === 'erase_entity') return !!getEntityAt(x, z);
+        return isWalkableTile(x, z) && t !== TILE.HEART && t !== TILE.PORTAL && !getEntityAt(x, z);
+    }
+    return false;
+}
+
+function getEntityAt(x, z) {
+    return state.entities.find(e => e.x === x && e.z === z);
+}
+
+function applyToolAt(x, z, isDrag) {
+    // Prevent accidental rapid duplicate placement on drag for entities/landmarks
+    if (isDrag && (state.activeCategory !== 'terrain' || state.selectedTool === 'heart' || state.selectedTool === 'portal')) {
+        return;
+    }
+
+    if (!canApplyToolAt(x, z)) return;
+
+    const allTools = [...TOOLS.terrain, ...TOOLS.creatures, ...TOOLS.loot_traps];
+    const toolDef = allTools.find(t => t.id === state.selectedTool);
+    if (!toolDef) return;
+
+    if (toolDef.cost > state.gold) {
+        if (!isDrag) showToast('Not enough Gold in Treasury!');
+        return;
+    }
+
+    // Handle Terrain Tools
+    if (state.activeCategory === 'terrain') {
+        if (toolDef.id === 'dig') {
+            state.grid[z][x] = TILE.FLOOR;
+            spawnParticles(x, z, 0x854d0e, 8);
+        } else if (toolDef.id === 'wall') {
+            state.grid[z][x] = TILE.DIRT;
+        } else if (toolDef.id === 'floor') {
+            state.grid[z][x] = TILE.FLOOR;
+        } else if (toolDef.id === 'treasury') {
+            state.grid[z][x] = TILE.TREASURY;
+        } else if (toolDef.id === 'lair') {
+            state.grid[z][x] = TILE.LAIR;
+        } else if (toolDef.id === 'heart') {
+            // Move existing Dungeon Heart
+            replaceUniqueTile(TILE.HEART, TILE.FLOOR);
+            state.grid[z][x] = TILE.HEART;
+            addLog('Dungeon Heart relocated.', 'text-purple-300');
+        } else if (toolDef.id === 'portal') {
+            replaceUniqueTile(TILE.PORTAL, TILE.FLOOR);
+            state.grid[z][x] = TILE.PORTAL;
+            addLog('Hero Entrance Portal relocated.', 'text-sky-300');
+        }
+        state.gold -= toolDef.cost;
+        updateTileMesh(x, z);
+    }
+    // Handle Creatures, Rewards & Traps
+    else {
+        if (toolDef.id === 'erase_entity') {
+            const existing = getEntityAt(x, z);
+            if (existing) {
+                state.entities = state.entities.filter(e => e.id !== existing.id);
+                const m = entityMeshes.get(existing.id);
+                if (m) scene.remove(m);
+                entityMeshes.delete(existing.id);
+            }
+        } else {
+            state.gold -= toolDef.cost;
+            const newEnt = {
+                id: uid(),
+                category: state.activeCategory,
+                type: toolDef.id,
+                x,
+                z,
+                value: toolDef.value || 0,
+                damage: toolDef.damage || 0
+            };
+            state.entities.push(newEnt);
+            spawnEntityMesh(newEnt);
+            spawnParticles(x, z, 0xfbbf24, 10);
+        }
+    }
+
+    updateUIStats();
+}
+
+function replaceUniqueTile(targetType, fallbackType) {
+    for (let z = 0; z < GRID_SIZE; z++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+            if (state.grid[z][x] === targetType) {
+                state.grid[z][x] = fallbackType;
+                updateTileMesh(x, z);
+            }
+        }
+    }
+}
+
+// ============================================================================
+// 6. A* PATHFINDING ENGINE (For Invading Heroes & Defending Creatures)
+// ============================================================================
+function findPathAStar(startX, startZ, goalX, goalZ) {
+    if (!isWalkableTile(goalX, goalZ)) return [];
+
+    const openSet = [{ x: startX, z: startZ, g: 0, f: Math.hypot(goalX - startX, goalZ - startZ), parent: null }];
+    const closed = new Set();
+
+    while (openSet.length > 0) {
+        openSet.sort((a, b) => a.f - b.f);
+        const current = openSet.shift();
+        const key = `${current.x},${current.z}`;
+
+        if (current.x === goalX && current.z === goalZ) {
+            const path = [];
+            let curr = current;
+            while (curr.parent) {
+                path.unshift({ x: curr.x, z: curr.z });
+                curr = curr.parent;
+            }
+            return path;
+        }
+
+        closed.add(key);
+
+        const dirs = [
+            { dx: 1, dz: 0 }, { dx: -1, dz: 0 },
+            { dx: 0, dz: 1 }, { dx: 0, dz: -1 }
+        ];
+
+        for (const d of dirs) {
+            const nx = current.x + d.dx;
+            const nz = current.z + d.dz;
+            const nKey = `${nx},${nz}`;
+
+            if (closed.has(nKey) || !isWalkableTile(nx, nz)) continue;
+
+            const gScore = current.g + 1;
+            const existing = openSet.find(n => n.x === nx && n.z === nz);
+            if (!existing) {
+                openSet.push({
+                    x: nx,
+                    z: nz,
+                    g: gScore,
+                    f: gScore + Math.hypot(goalX - nx, goalZ - nz),
+                    parent: current
+                });
+            } else if (gScore < existing.g) {
+                existing.g = gScore;
+                existing.f = gScore + Math.hypot(goalX - nx, goalZ - nz);
+                existing.parent = current;
+            }
+        }
+    }
+    return [];
+}
+
+// ============================================================================
+// 7. REAL-TIME 3D RAID & LAN INVASION SIMULATION
+// ============================================================================
+function toggleRaidSimulation() {
+    if (state.isRaiding) {
+        stopRaidSimulation();
+    } else {
+        startRaidSimulation();
+    }
+}
+
+function startRaidSimulation() {
+    if (state.hiredWarband.length === 0) {
+        showToast('Hire at least 1 Hero in the Warband panel first!');
+        return;
+    }
+
+    // Locate Portal & Heart
+    let portalPos = null;
+    let heartPos = null;
+    for (let z = 0; z < GRID_SIZE; z++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+            if (state.grid[z][x] === TILE.PORTAL) portalPos = { x, z };
+            if (state.grid[z][x] === TILE.HEART) heartPos = { x, z };
+        }
+    }
+
+    if (!portalPos || !heartPos) {
+        showToast('Map requires both a Hero Portal and a Dungeon Heart!');
+        return;
+    }
+
+    state.isRaiding = true;
+    state.raidUnits = [];
+
+    // Update UI to Raid Mode
+    document.getElementById('raid-btn-text').textContent = 'END RAID';
+    document.getElementById('raid-btn-icon').textContent = '🏳️';
+    const statusPill = document.getElementById('sim-status-pill');
+    statusPill.textContent = 'RAID IN PROGRESS';
+    statusPill.className = 'text-[10px] px-1.5 py-0.5 rounded bg-red-950 text-red-300 border border-red-500 font-bold animate-pulse';
+
+    // Hide static defender meshes and spawn live combatant versions
+    for (const ent of state.entities) {
+        if (ent.category === 'creatures') {
+            const m = entityMeshes.get(ent.id);
+            if (m) m.visible = false;
+
+            const defStats = TOOLS.creatures.find(c => c.id === ent.type);
+            const wPos = gridToWorld(ent.x, ent.z);
+            const unit = {
+                id: 'def_' + ent.id,
+                team: 'defender',
+                archetype: ent.type,
+                name: defStats.name,
+                x: wPos.x,
+                z: wPos.z,
+                homeX: ent.x,
+                homeZ: ent.z,
+                hp: defStats.hp,
+                maxHp: defStats.hp,
+                atk: defStats.atk,
+                speed: defStats.speed,
+                range: defStats.range,
+                cooldown: 0,
+                carriedGold: 0
+            };
+            state.raidUnits.push(unit);
+            spawnRaidUnitMesh(unit);
+        } else {
+            // Reset trap/loot raid flags
+            ent.looted = false;
+            ent.triggered = false;
+            const m = entityMeshes.get(ent.id);
+            if (m) m.visible = true;
+        }
+    }
+
+    // Spawn Invading Hired Warband at Hero Portal
+    const portalWorld = gridToWorld(portalPos.x, portalPos.z);
+    state.hiredWarband.forEach((heroId, idx) => {
+        const stats = RAIDER_CATALOG.find(h => h.id === heroId);
+        const offsetAngle = (idx / state.hiredWarband.length) * Math.PI * 2;
+        const unit = {
+            id: 'atk_' + uid(),
+            team: 'attacker',
+            archetype: heroId,
+            name: stats.name,
+            x: portalWorld.x + Math.cos(offsetAngle) * 0.45,
+            z: portalWorld.z + Math.sin(offsetAngle) * 0.45,
+            portalX: portalPos.x,
+            portalZ: portalPos.z,
+            heartX: heartPos.x,
+            heartZ: heartPos.z,
+            hp: stats.hp,
+            maxHp: stats.hp,
+            atk: stats.atk,
+            speed: stats.speed,
+            range: stats.range,
+            cooldown: 0,
+            carriedGold: 0,
+            extracted: false
+        };
+        state.raidUnits.push(unit);
+        spawnRaidUnitMesh(unit);
+    });
+
+    addLog(`⚔️ RAID BEGUN! ${state.hiredWarband.length} Heroes emerged from the Portal!`, 'text-red-400 font-bold');
+}
+
+function stopRaidSimulation() {
+    state.isRaiding = false;
+
+    // Remove raid unit meshes & floating HP bars
+    for (const m of raidUnitMeshes.values()) scene.remove(m);
+    raidUnitMeshes.clear();
+    document.getElementById('floating-ui-layer').innerHTML = '';
+
+    // Restore static map entities
+    for (const ent of state.entities) {
+        ent.looted = false;
+        ent.triggered = false;
+        const m = entityMeshes.get(ent.id);
+        if (m) m.visible = true;
+    }
+
+    document.getElementById('raid-btn-text').textContent = 'LAUNCH RAID TEST';
+    document.getElementById('raid-btn-icon').textContent = '⚔️';
+    const statusPill = document.getElementById('sim-status-pill');
+    statusPill.textContent = 'BUILD MODE';
+    statusPill.className = 'text-[10px] px-1.5 py-0.5 rounded bg-stone-800 text-stone-300 border border-stone-600';
+
+    addLog('Raid concluded. Dungeon restored to architect state.', 'text-stone-400');
+}
+
+function spawnRaidUnitMesh(unit) {
+    const mesh = createCharacterMesh(unit.archetype, unit.team === 'attacker');
+    mesh.position.set(unit.x, 0, unit.z);
+    scene.add(mesh);
+    raidUnitMeshes.set(unit.id, mesh);
+
+    // Create Floating HTML Health Bar
+    const hpBar = document.createElement('div');
+    hpBar.id = 'hp_' + unit.id;
+    hpBar.className = 'floating-hp-bar';
+    hpBar.innerHTML = `<div class="floating-hp-fill ${unit.team === 'attacker' ? 'bg-sky-400' : 'bg-red-500'}" style="width:100%"></div>`;
+    document.getElementById('floating-ui-layer').appendChild(hpBar);
+}
+
+function stepRaidSimulation(dt) {
+    if (!state.isRaiding) return;
+
+    const attackers = state.raidUnits.filter(u => u.team === 'attacker' && u.hp > 0 && !u.extracted);
+    const defenders = state.raidUnits.filter(u => u.team === 'defender' && u.hp > 0);
+
+    // Check Raid Victory / Defeat Conditions
+    if (attackers.length === 0) {
+        const extractedGold = state.raidUnits
+            .filter(u => u.team === 'attacker' && u.extracted)
+            .reduce((sum, u) => sum + u.carriedGold, 0);
+
+        if (extractedGold > 0) {
+            state.gold += extractedGold;
+            updateUIStats();
+            addLog(`🏆 RAID COMPLETE! Warband escaped with ${extractedGold} stolen Gold!`, 'text-amber-300 font-bold');
+            showToast(`Raid Victory! +${extractedGold} Gold Looted!`);
+        } else {
+            addLog(`💀 RAID WIPED OUT! The Dungeon Defenders held the line!`, 'text-purple-300 font-bold');
+            showToast('Raid Defeated! Defenders protected the Sanctum.');
+        }
+        stopRaidSimulation();
+        return;
+    }
+
+    // Update each active unit
+    for (const unit of state.raidUnits) {
+        if (unit.hp <= 0 || unit.extracted) continue;
+        unit.cooldown = Math.max(0, unit.cooldown - dt);
+
+        const enemies = unit.team === 'attacker' ? defenders : attackers;
+        const unitGrid = worldToGrid(unit.x, unit.z) || { x: 9, z: 2 };
+
+        // 1. Check Trap Triggers for Attackers
+        if (unit.team === 'attacker') {
+            const trap = state.entities.find(e => e.category === 'loot_traps' && !e.triggered && (e.type === 'spike_trap' || e.type === 'boulder_trap') && e.x === unitGrid.x && e.z === unitGrid.z);
+            if (trap) {
+                trap.triggered = true;
+                const m = entityMeshes.get(trap.id);
+                if (m) m.visible = false;
+                damageUnit(unit, trap.damage, '#f97316');
+                spawnParticles(trap.x, trap.z, 0xef4444, 16);
+                addLog(`💥 ${unit.name} triggered a ${trap.type === 'spike_trap' ? 'Spike Trap' : 'Rune Bomb'} (-${trap.damage} HP)!`, 'text-orange-400');
+                if (unit.hp <= 0) continue;
+            }
+        }
+
+        // 2. Find Nearest Enemy in Aggro Range
+        let nearestEnemy = null;
+        let minDist = Infinity;
+        for (const e of enemies) {
+            const d = Math.hypot(e.x - unit.x, e.z - unit.z);
+            if (d < minDist) {
+                minDist = d;
+                nearestEnemy = e;
+            }
+        }
+
+        const aggroRadius = unit.team === 'defender' ? 7.5 : 5.5;
+
+        // Combat Engagement
+        if (nearestEnemy && minDist <= aggroRadius) {
+            if (minDist <= unit.range) {
+                // Attack!
+                faceTarget(unit, nearestEnemy.x, nearestEnemy.z);
+                if (unit.cooldown <= 0) {
+                    unit.cooldown = 1.05;
+                    performAttack(unit, nearestEnemy);
+                }
+            } else {
+                // Move toward enemy via A*
+                const enemyGrid = worldToGrid(nearestEnemy.x, nearestEnemy.z);
+                if (enemyGrid) moveAlongPath(unit, unitGrid, enemyGrid, dt);
+            }
+            continue;
+        }
+
+        // 3. Objective Behavior when out of combat
+        if (unit.team === 'attacker') {
+            // If carrying loot, retreat to Hero Portal to extract!
+            if (unit.carriedGold > 0) {
+                const portalWorld = gridToWorld(unit.portalX, unit.portalZ);
+                if (Math.hypot(portalWorld.x - unit.x, portalWorld.z - unit.z) < 0.8) {
+                    unit.extracted = true;
+                    const m = raidUnitMeshes.get(unit.id);
+                    if (m) m.visible = false;
+                    const hb = document.getElementById('hp_' + unit.id);
+                    if (hb) hb.remove();
+                    addLog(`💰 ${unit.name} escaped through the Portal with ${unit.carriedGold}g!`, 'text-emerald-300');
+                    continue;
+                }
+                moveAlongPath(unit, unitGrid, { x: unit.portalX, z: unit.portalZ }, dt);
+            } else {
+                // Look for unlooted Gold Chests or Gem Piles
+                const availableLoot = state.entities.filter(e => e.category === 'loot_traps' && !e.looted && (e.type === 'gold_chest' || e.type === 'gem_pile'));
+                if (availableLoot.length > 0) {
+                    // Pick closest treasure
+                    availableLoot.sort((a, b) => Math.hypot(a.x - unitGrid.x, a.z - unitGrid.z) - Math.hypot(b.x - unitGrid.x, b.z - unitGrid.z));
+                    const targetLoot = availableLoot[0];
+                    const lootWorld = gridToWorld(targetLoot.x, targetLoot.z);
+
+                    if (Math.hypot(lootWorld.x - unit.x, lootWorld.z - unit.z) < 0.75) {
+                        targetLoot.looted = true;
+                        unit.carriedGold = targetLoot.value;
+                        const m = entityMeshes.get(targetLoot.id);
+                        if (m) m.visible = false;
+                        spawnParticles(targetLoot.x, targetLoot.z, 0xfbbf24, 15);
+                        addLog(`🪙 ${unit.name} looted ${targetLoot.value}g! Retreating to Portal!`, 'text-amber-300');
+                    } else {
+                        moveAlongPath(unit, unitGrid, { x: targetLoot.x, z: targetLoot.z }, dt);
+                    }
+                } else {
+                    // All chests looted -> Assault the Dungeon Heart!
+                    const heartWorld = gridToWorld(unit.heartX, unit.heartZ);
+                    if (Math.hypot(heartWorld.x - unit.x, heartWorld.z - unit.z) < 1.3) {
+                        if (unit.cooldown <= 0) {
+                            unit.cooldown = 1.0;
+                            spawnParticles(unit.heartX, unit.heartZ, 0xa855f7, 12);
+                            showDamagePopup(heartWorld.x, 1.8, heartWorld.z, `-${unit.atk} HEART`, '#c084fc');
+                            addLog(`💜 ${unit.name} strikes the Dungeon Heart for ${unit.atk} damage!`, 'text-purple-400');
+                        }
+                    } else {
+                        moveAlongPath(unit, unitGrid, { x: unit.heartX, z: unit.heartZ }, dt);
+                    }
+                }
+            }
+        } else {
+            // Defender returns to guard post
+            moveAlongPath(unit, unitGrid, { x: unit.homeX, z: unit.homeZ }, dt);
+        }
+    }
+}
+
+function moveAlongPath(unit, startGrid, goalGrid, dt) {
+    if (startGrid.x === goalGrid.x && startGrid.z === goalGrid.z) {
+        const exact = gridToWorld(goalGrid.x, goalGrid.z);
+        stepTowardsPoint(unit, exact.x, exact.z, dt);
+        return;
+    }
+    const path = findPathAStar(startGrid.x, startGrid.z, goalGrid.x, goalGrid.z);
+    if (path.length > 0) {
+        const nextNode = gridToWorld(path[0].x, path[0].z);
+        stepTowardsPoint(unit, nextNode.x, nextNode.z, dt);
+    }
+}
+
+function stepTowardsPoint(unit, tx, tz, dt) {
+    const dx = tx - unit.x;
+    const dz = tz - unit.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 0.05) {
+        const step = Math.min(dist, unit.speed * dt);
+        unit.x += (dx / dist) * step;
+        unit.z += (dz / dist) * step;
+        faceTarget(unit, tx, tz);
+    }
+}
+
+function faceTarget(unit, tx, tz) {
+    const mesh = raidUnitMeshes.get(unit.id);
+    if (mesh) {
+        mesh.rotation.y = Math.atan2(tx - unit.x, tz - unit.z);
+    }
+}
+
+function performAttack(attacker, target) {
+    // Ranged projectile visual
+    if (attacker.range > 2.5) {
+        const boltColor = attacker.archetype === 'warlock' ? 0xa855f7 : (attacker.archetype === 'wizard' ? 0x38bdf8 : 0xfde047);
+        const bolt = new THREE.Mesh(
+            new THREE.SphereGeometry(0.16, 6, 6),
+            new THREE.MeshBasicMaterial({ color: boltColor })
+        );
+        bolt.position.set(attacker.x, 0.9, attacker.z);
+        scene.add(bolt);
+        state.projectiles.push({
+            mesh: bolt,
+            tx: target.x,
+            tz: target.z,
+            life: 0.25
+        });
+    }
+
+    damageUnit(target, attacker.atk, attacker.team === 'attacker' ? '#38bdf8' : '#ef4444');
+}
+
+function damageUnit(unit, amount, colorHex) {
+    unit.hp = Math.max(0, unit.hp - amount);
+    showDamagePopup(unit.x, 1.5, unit.z, `-${amount}`, colorHex);
+
+    const hpFill = document.querySelector(`#hp_${unit.id} .floating-hp-fill`);
+    if (hpFill) {
+        hpFill.style.width = `${(unit.hp / unit.maxHp) * 100}%`;
+    }
+
+    if (unit.hp <= 0) {
+        const m = raidUnitMeshes.get(unit.id);
+        if (m) scene.remove(m);
+        raidUnitMeshes.delete(unit.id);
+        const hb = document.getElementById('hp_' + unit.id);
+        if (hb) hb.remove();
+
+        const g = worldToGrid(unit.x, unit.z);
+        if (g) spawnParticles(g.x, g.z, 0x991b1b, 14);
+        addLog(`☠️ ${unit.name} was slain in battle!`, 'text-stone-300');
+    }
+}
+
+// ============================================================================
+// 8. VISUAL EFFECTS & ANIMATION LOOP
+// ============================================================================
+function spawnParticles(gx, gz, colorHex, count = 10) {
+    const pos = gridToWorld(gx, gz);
+    const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+
+    for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(pos.x, 0.6, pos.z);
+        scene.add(mesh);
+        state.particles.push({
+            mesh,
+            vx: (Math.random() - 0.5) * 4,
+            vy: 2 + Math.random() * 3.5,
+            vz: (Math.random() - 0.5) * 4,
+            life: 0.6 + Math.random() * 0.3
+        });
+    }
+}
+
+function showDamagePopup(wx, wy, wz, text, color) {
+    const screenPos = projectToScreen(wx, wy, wz);
+    if (!screenPos) return;
+
+    const el = document.createElement('div');
+    el.className = 'damage-popup';
+    el.style.left = `${screenPos.x}px`;
+    el.style.top = `${screenPos.y}px`;
+    el.style.color = color;
+    el.textContent = text;
+    document.getElementById('floating-ui-layer').appendChild(el);
+    setTimeout(() => el.remove(), 950);
+}
+
+function projectToScreen(wx, wy, wz) {
+    const vec = new THREE.Vector3(wx, wy, wz);
+    vec.project(camera);
+    if (vec.z > 1) return null;
+    return {
+        x: (vec.x * 0.5 + 0.5) * window.innerWidth,
+        y: (-(vec.y * 0.5) + 0.5) * window.innerHeight
+    };
+}
+
+function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const elapsed = clock.getElapsedTime();
+
+    // Keyboard WASD / Arrow Camera Panning
+    const panSpeed = 18 * dt;
+    const forward = new THREE.Vector3();
+    camera.getWorldDirection(forward);
+    forward.y = 0;
+    forward.normalize();
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+
+    if (keysPressed['w'] || keysPressed['arrowup']) {
+        camera.position.addScaledVector(forward, panSpeed);
+        controls.target.addScaledVector(forward, panSpeed);
+    }
+    if (keysPressed['s'] || keysPressed['arrowdown']) {
+        camera.position.addScaledVector(forward, -panSpeed);
+        controls.target.addScaledVector(forward, -panSpeed);
+    }
+    if (keysPressed['a'] || keysPressed['arrowleft']) {
+        camera.position.addScaledVector(right, -panSpeed);
+        controls.target.addScaledVector(right, -panSpeed);
+    }
+    if (keysPressed['d'] || keysPressed['arrowright']) {
+        camera.position.addScaledVector(right, panSpeed);
+        controls.target.addScaledVector(right, panSpeed);
+    }
+
+    controls.update();
+
+    // Animate Dungeon Heart & Hero Portal
+    for (let z = 0; z < GRID_SIZE; z++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+            const tileGroup = tileMeshes[z]?.[x];
+            if (tileGroup?.userData.animatedPart) {
+                tileGroup.userData.animatedPart.rotation.y += dt * 1.8;
+                if (state.grid[z][x] === TILE.HEART) {
+                    tileGroup.userData.animatedPart.position.y = 1.3 + Math.sin(elapsed * 3) * 0.14;
+                }
+            }
+        }
+    }
+
+    // Idle Bobbing on Static Creatures & Gem Hoards
+    for (const ent of state.entities) {
+        const m = entityMeshes.get(ent.id);
+        if (m && m.visible) {
+            if (ent.category === 'creatures') {
+                m.position.y = Math.abs(Math.sin(elapsed * 3 + ent.x)) * 0.08;
+            } else if (ent.type === 'gem_pile') {
+                m.rotation.y += dt * 1.2;
+            }
+        }
+    }
+
+    // Update Raid Simulation & Sync 3D Meshes + Floating HP Bars
+    if (state.isRaiding) {
+        stepRaidSimulation(dt);
+        for (const unit of state.raidUnits) {
+            if (unit.hp <= 0 || unit.extracted) continue;
+            const m = raidUnitMeshes.get(unit.id);
+            if (m) {
+                m.position.set(unit.x, Math.abs(Math.sin(elapsed * 9 + unit.x)) * 0.12, unit.z);
+            }
+            const hb = document.getElementById('hp_' + unit.id);
+            if (hb) {
+                const sp = projectToScreen(unit.x, 1.85, unit.z);
+                if (sp) {
+                    hb.style.left = `${sp.x}px`;
+                    hb.style.top = `${sp.y}px`;
+                }
+            }
+        }
+    }
+
+    // Update Projectiles
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const p = state.projectiles[i];
+        p.life -= dt;
+        p.mesh.position.x += (p.tx - p.mesh.position.x) * 14 * dt;
+        p.mesh.position.z += (p.tz - p.mesh.position.z) * 14 * dt;
+        if (p.life <= 0) {
+            scene.remove(p.mesh);
+            state.projectiles.splice(i, 1);
+        }
+    }
+
+    // Update Particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.life -= dt;
+        pt.vy -= 9.8 * dt;
+        pt.mesh.position.x += pt.vx * dt;
+        pt.mesh.position.y += pt.vy * dt;
+        pt.mesh.position.z += pt.vz * dt;
+        if (pt.life <= 0) {
+            scene.remove(pt.mesh);
+            state.particles.splice(i, 1);
+        }
+    }
+
+    renderer.render(scene, camera);
+}
+
+// ============================================================================
+// 9. UI RENDERING, WARBAND HIRING & LAN / JSON MODALS
+// ============================================================================
+function renderToolbar() {
+    ['terrain', 'creatures', 'loot_traps'].forEach(cat => {
+        const tab = document.getElementById('tab-' + cat);
+        if (cat === state.activeCategory) tab.classList.add('active');
+        else tab.classList.remove('active');
+    });
+
+    const row = document.getElementById('tool-buttons-row');
+    row.innerHTML = '';
+
+    for (const tool of TOOLS[state.activeCategory]) {
+        const btn = document.createElement('button');
+        btn.className = `dk-btn px-3 py-2 rounded flex flex-col items-center min-w-[86px] cursor-pointer ${state.selectedTool === tool.id ? 'active' : ''}`;
+        btn.onclick = () => {
+            state.selectedTool = tool.id;
+            renderToolbar();
+        };
+        btn.title = tool.desc;
+        btn.innerHTML = `
+            <span class="text-lg leading-none mb-1">${tool.icon}</span>
+            <span class="text-[11px] font-bold leading-tight">${tool.name}</span>
+            <span class="text-[10px] text-amber-400 mt-0.5">${tool.cost > 0 ? tool.cost + 'g' : 'Free'}</span>
+        `;
+        row.appendChild(btn);
+    }
+}
+
+function setToolCategory(cat) {
+    state.activeCategory = cat;
+    state.selectedTool = TOOLS[cat][0].id;
+    renderToolbar();
+}
+
+function renderHireRoster() {
+    const list = document.getElementById('hire-roster-list');
+    list.innerHTML = '';
+
+    for (const hero of RAIDER_CATALOG) {
+        const card = document.createElement('div');
+        card.className = 'bg-black/45 border border-stone-700/80 rounded p-2 flex items-center justify-between gap-2';
+        card.innerHTML = `
+            <div class="flex items-center gap-2">
+                <span class="text-xl">${hero.icon}</span>
+                <div>
+                    <div class="text-xs font-bold text-stone-100">${hero.name}</div>
+                    <div class="text-[10px] text-stone-400">HP ${hero.hp} • ATK ${hero.atk} • ${hero.role}</div>
+                </div>
+            </div>
+            <button onclick="hireRaider('${hero.id}')" class="dk-btn px-2.5 py-1 rounded text-[11px] font-bold text-amber-300 shrink-0">
+                +${hero.cost}g
+            </button>
+        `;
+        list.appendChild(card);
+    }
+    updateWarbandChips();
+}
+
+function hireRaider(heroId) {
+    if (state.isRaiding) {
+        showToast('Cannot hire raiders during an active raid!');
+        return;
+    }
+    if (state.hiredWarband.length >= 8) {
+        showToast('Warband squad is full (Max 8 Raiders)!');
+        return;
+    }
+    const hero = RAIDER_CATALOG.find(h => h.id === heroId);
+    if (!hero || state.gold < hero.cost) {
+        showToast('Insufficient Gold to hire ' + hero.name);
+        return;
+    }
+
+    state.gold -= hero.cost;
+    state.hiredWarband.push(heroId);
+    updateUIStats();
+    updateWarbandChips();
+    addLog(`Hired ${hero.name} into your Raid Warband (-${hero.cost}g).`, 'text-sky-300');
+}
+
+function clearWarband() {
+    if (state.isRaiding) return;
+    state.hiredWarband = [];
+    updateWarbandChips();
+}
+
+function updateWarbandChips() {
+    document.getElementById('warband-count-badge').textContent = `${state.hiredWarband.length} / 8`;
+    const container = document.getElementById('active-warband-chips');
+    if (state.hiredWarband.length === 0) {
+        container.innerHTML = `<span class="text-[11px] text-stone-500 italic">No raiders hired yet...</span>`;
+        return;
+    }
+    container.innerHTML = state.hiredWarband.map((id, idx) => {
+        const h = RAIDER_CATALOG.find(x => x.id === id);
+        return `<span onclick="removeWarbandUnit(${idx})" title="Click to dismiss" class="cursor-pointer bg-sky-950/80 border border-sky-700/60 text-sky-200 text-[11px] px-1.5 py-0.5 rounded flex items-center gap-1 hover:border-red-400">
+            ${h.icon} ${h.name.split(' ')[1] || h.name}
+        </span>`;
+    }).join('');
+}
+
+function removeWarbandUnit(index) {
+    if (state.isRaiding) return;
+    state.hiredWarband.splice(index, 1);
+    updateWarbandChips();
+}
+
+function updateUIStats() {
+    document.getElementById('gold-display').textContent = state.gold.toLocaleString();
+    const defenders = state.entities.filter(e => e.category === 'creatures').length;
+    const lootVal = state.entities.filter(e => e.category === 'loot_traps').reduce((s, e) => s + (e.value || 0), 0);
+    document.getElementById('defender-count').textContent = defenders;
+    document.getElementById('loot-value-display').textContent = lootVal.toLocaleString() + 'g';
+}
+
+function addLog(msg, colorClass = 'text-stone-300') {
+    const logBox = document.getElementById('event-log');
+    const line = document.createElement('div');
+    line.className = colorClass;
+    const time = new Date().toLocaleTimeString([], { hour12: false, minute: '2-digit', second: '2-digit' });
+    line.innerHTML = `<span class="text-stone-500">[${time}]</span> ${msg}`;
+    logBox.appendChild(line);
+    logBox.scrollTop = logBox.scrollHeight;
+}
+
+function showToast(msg) {
+    const box = document.getElementById('toast-box');
+    document.getElementById('toast-msg').textContent = msg;
+    box.style.opacity = '1';
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => {
+        box.style.opacity = '0';
+    }, 2600);
+}
+
+// --- LAN PEER BROWSER & JSON SERIALIZER ---
+const MOCK_LAN_PEERS = [
+    {
+        name: "Keeper Malakor's Obsidian Vault",
+        ip: "192.168.1.104",
+        defenders: 5,
+        treasure: 2500,
+        preset: 'vault'
+    },
+    {
+        name: "Lady Vespera's Labyrinth",
+        ip: "192.168.1.118",
+        defenders: 4,
+        treasure: 2000,
+        preset: 'labyrinth'
+    },
+    {
+        name: "Grimjaw's Goblin Gauntlet",
+        ip: "192.168.1.129",
+        defenders: 6,
+        treasure: 3000,
+        preset: 'gauntlet'
+    }
+];
+
+function openLanModal() {
+    const modal = document.getElementById('lan-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    renderLanPeers();
+}
+
+function renderLanPeers() {
+    const list = document.getElementById('lan-peer-list');
+    list.innerHTML = MOCK_LAN_PEERS.map((peer, idx) => `
+        <div class="bg-black/50 border border-stone-700 rounded p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <div class="font-fantasy font-bold text-sm text-amber-300">${peer.name}</div>
+                <div class="text-xs text-stone-400">Host: <span class="font-mono text-stone-300">${peer.ip}</span> • Defenders: <span class="text-purple-300">${peer.defenders}</span> • Vault Loot: <span class="text-amber-400">${peer.treasure}g</span></div>
+            </div>
+            <button onclick="loadLanPeerDungeon(${idx})" class="dk-btn-crimson px-3.5 py-1.5 rounded text-xs font-fantasy font-bold shrink-0 cursor-pointer">
+                ⚔️ Load & Invade Map
+            </button>
+        </div>
+    `).join('');
+}
+
+function simulateLanSync() {
+    const host = document.getElementById('lan-host-input').value;
+    showToast(`Scanned ${host} — 3 Keeper Dungeons active on LAN!`);
+    addLog(`LAN Scan (${host}): Discovered 3 active Keeper Sanctums.`, 'text-emerald-400');
+}
+
+function loadLanPeerDungeon(idx) {
+    const peer = MOCK_LAN_PEERS[idx];
+    closeModal('lan-modal');
+    if (state.isRaiding) stopRaidSimulation();
+
+    // Generate distinct layout for the selected LAN peer
+    for (let z = 0; z < GRID_SIZE; z++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+            state.grid[z][x] = (x === 0 || x === GRID_SIZE - 1 || z === 0 || z === GRID_SIZE - 1) ? TILE.SOLID_ROCK : TILE.DIRT;
+        }
+    }
+
+    if (peer.preset === 'vault') {
+        carveRect(9, 2, 10, 16, TILE.FLOOR);
+        carveRect(5, 6, 14, 7, TILE.FLOOR);
+        carveRect(4, 11, 15, 13, TILE.TREASURY);
+        state.grid[2][9] = TILE.PORTAL;
+        state.grid[16][9] = TILE.HEART;
+        state.entities = [
+            { id: uid(), category: 'loot_traps', type: 'gem_pile', x: 5, z: 12, value: 1000 },
+            { id: uid(), category: 'loot_traps', type: 'gem_pile', x: 14, z: 12, value: 1000 },
+            { id: uid(), category: 'loot_traps', type: 'gold_chest', x: 9, z: 15, value: 500 },
+            { id: uid(), category: 'loot_traps', type: 'boulder_trap', x: 9, z: 8, damage: 110 },
+            { id: uid(), category: 'creatures', type: 'bile_demon', x: 9, z: 11 },
+            { id: uid(), category: 'creatures', type: 'warlock', x: 6, z: 12 },
+            { id: uid(), category: 'creatures', type: 'warlock', x: 13, z: 12 },
+            { id: uid(), category: 'creatures', type: 'mistress', x: 10, z: 14 }
+        ];
+    } else if (peer.preset === 'labyrinth') {
+        carveRect(3, 2, 16, 3, TILE.FLOOR);
+        carveRect(15, 3, 16, 9, TILE.FLOOR);
+        carveRect(4, 8, 16, 9, TILE.FLOOR);
+        carveRect(4, 9, 5, 15, TILE.LAIR);
+        carveRect(4, 14, 14, 16, TILE.TREASURY);
+        state.grid[2][3] = TILE.PORTAL;
+        state.grid[15][14] = TILE.HEART;
+        state.entities = [
+            { id: uid(), category: 'loot_traps', type: 'gem_pile', x: 12, z: 15, value: 1000 },
+            { id: uid(), category: 'loot_traps', type: 'gem_pile', x: 13, z: 14, value: 1000 },
+            { id: uid(), category: 'loot_traps', type: 'spike_trap', x: 15, z: 6, damage: 55 },
+            { id: uid(), category: 'loot_traps', type: 'spike_trap', x: 8, z: 8, damage: 55 },
+            { id: uid(), category: 'creatures', type: 'mistress', x: 10, z: 8 },
+            { id: uid(), category: 'creatures', type: 'mistress', x: 5, z: 12 },
+            { id: uid(), category: 'creatures', type: 'bile_demon', x: 11, z: 15 }
+        ];
+    } else {
+        carveRect(8, 2, 11, 16, TILE.TREASURY);
+        state.grid[2][9] = TILE.PORTAL;
+        state.grid[16][10] = TILE.HEART;
+        state.entities = [
+            { id: uid(), category: 'loot_traps', type: 'gem_pile', x: 8, z: 14, value: 1000 },
+            { id: uid(), category: 'loot_traps', type: 'gem_pile', x: 11, z: 14, value: 1000 },
+            { id: uid(), category: 'loot_traps', type: 'gem_pile', x: 9, z: 15, value: 1000 },
+            { id: uid(), category: 'loot_traps', type: 'boulder_trap', x: 9, z: 5, damage: 110 },
+            { id: uid(), category: 'loot_traps', type: 'boulder_trap', x: 10, z: 9, damage: 110 },
+            { id: uid(), category: 'creatures', type: 'imp', x: 8, z: 6 },
+            { id: uid(), category: 'creatures', type: 'imp', x: 11, z: 6 },
+            { id: uid(), category: 'creatures', type: 'bile_demon', x: 9, z: 12 },
+            { id: uid(), category: 'creatures', type: 'bile_demon', x: 10, z: 12 }
+        ];
+    }
+
+    rebuildEntire3DScene();
+    updateUIStats();
+    addLog(`🌐 Loaded LAN Peer Map: "${peer.name}" (${peer.ip})`, 'text-amber-300 font-bold');
+    showToast(`Loaded ${peer.name}! Click "LAUNCH RAID TEST" to invade.`);
+}
+
+function openJsonModal() {
+    const payload = {
+        keeperName: "Underlord_Local",
+        gridSize: GRID_SIZE,
+        grid: state.grid,
+        entities: state.entities.map(({ id, category, type, x, z, value, damage }) => ({
+            id, category, type, x, z, value, damage
+        }))
+    };
+    document.getElementById('json-textarea').value = JSON.stringify(payload, null, 2);
+    const modal = document.getElementById('json-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function copyDungeonJson() {
+    const ta = document.getElementById('json-textarea');
+    ta.select();
+    document.execCommand('copy');
+    showToast('Dungeon JSON copied to clipboard!');
+}
+
+function importDungeonJson() {
+    try {
+        const parsed = JSON.parse(document.getElementById('json-textarea').value);
+        if (!Array.isArray(parsed.grid) || parsed.grid.length !== GRID_SIZE) {
+            throw new Error('Invalid 20x20 grid array.');
+        }
+        if (state.isRaiding) stopRaidSimulation();
+        state.grid = parsed.grid;
+        state.entities = Array.isArray(parsed.entities) ? parsed.entities : [];
+        rebuildEntire3DScene();
+        updateUIStats();
+        closeModal('json-modal');
+        showToast('Dungeon JSON imported into 3D viewport!');
+        addLog('Imported custom Dungeon JSON map.', 'text-emerald-300');
+    } catch (err) {
+        showToast('Invalid JSON format: ' + err.message);
+    }
+}
+
+function closeModal(id) {
+    const modal = document.getElementById(id);
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function uid() {
+    return Math.random().toString(36).substring(2, 9);
+}
+
+// --- BOOTSTRAP ---
+window.onload = function () {
+    renderToolbar();
+    renderHireRoster();
+    initThreeJS();
+    animate();
+};
+</script>
+</body>
+</html>

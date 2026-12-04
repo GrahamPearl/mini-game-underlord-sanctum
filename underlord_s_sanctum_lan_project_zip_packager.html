@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Underlord's Sanctum - Full Project ZIP Packager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: radial-gradient(circle at top, #1f1926 0%, #0b090e 100%);
+            color: #e5e1e6;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+        .font-fantasy { font-family: 'Cinzel', serif; }
+        .dk-card {
+            background: linear-gradient(180deg, rgba(31, 27, 36, 0.96) 0%, rgba(16, 14, 20, 0.98) 100%);
+            border: 2px solid #4a3f35;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(245, 197, 66, 0.2);
+            border-radius: 10px;
+        }
+        .dk-btn-gold {
+            background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+            border: 1px solid #fbbf24;
+            color: #fffbeb;
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.45);
+            transition: all 0.15s ease;
+        }
+        .dk-btn-gold:hover {
+            background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 0 28px rgba(251, 191, 36, 0.7);
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 flex items-center justify-center">
+
+    <div class="dk-card max-w-4xl w-full p-6 sm:p-8 space-y-6">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-700/80 pb-5">
+            <div>
+                <div class="text-xs uppercase tracking-widest text-amber-400 font-semibold mb-1">Full-Stack Node.js + Three.js LAN Bundle</div>
+                <h1 class="font-fantasy text-2xl sm:text-3xl font-black text-amber-300">UNDERLORD'S SANCTUM</h1>
+                <p class="text-xs sm:text-sm text-stone-400 mt-1">Complete modular project with Express + Socket.IO LAN server, persistent dungeon snapshots, and 3D WebGL client.</p>
+            </div>
+            <button id="download-zip-btn" onclick="downloadProjectZip()" class="dk-btn-gold px-6 py-3.5 rounded-lg font-fantasy font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer shrink-0">
+                <span>📦</span>
+                <span>DOWNLOAD .ZIP BUNDLE</span>
+            </button>
+        </div>
+
+        <!-- Included File Tree & Quick Start -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- File Manifest -->
+            <div class="bg-black/50 border border-stone-700/80 rounded-lg p-4 space-y-3">
+                <h2 class="font-fantasy text-sm font-bold text-amber-400">📁 INCLUDED ARCHIVE STRUCTURE</h2>
+                <ul class="font-mono text-xs space-y-2 text-stone-300">
+                    <li class="flex items-center justify-between bg-stone-900/80 px-3 py-2 rounded border border-stone-800">
+                        <span>📄 package.json</span>
+                        <span class="text-stone-500">Express & Socket.IO deps</span>
+                    </li>
+                    <li class="flex items-center justify-between bg-stone-900/80 px-3 py-2 rounded border border-stone-800">
+                        <span>⚙️ server.js</span>
+                        <span class="text-emerald-400">LAN Host + Disk Snapshots</span>
+                    </li>
+                    <li class="flex items-center justify-between bg-stone-900/80 px-3 py-2 rounded border border-stone-800">
+                        <span>📘 README.md</span>
+                        <span class="text-stone-500">Setup & LAN instructions</span>
+                    </li>
+                    <li class="flex items-center justify-between bg-stone-900/80 px-3 py-2 rounded border border-stone-800">
+                        <span>🌐 public/index.html</span>
+                        <span class="text-amber-300">3D HUD, Spells & World Map</span>
+                    </li>
+                    <li class="flex items-center justify-between bg-stone-900/80 px-3 py-2 rounded border border-stone-800">
+                        <span>🎨 public/css/style.css</span>
+                        <span class="text-stone-500">Dark Fantasy Theme</span>
+                    </li>
+                    <li class="flex items-center justify-between bg-stone-900/80 px-3 py-2 rounded border border-stone-800">
+                        <span>🎮 public/js/game.js</span>
+                        <span class="text-purple-300">Three.js, A*, Spells & LAN</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Terminal Setup & Preview -->
+            <div class="bg-black/50 border border-stone-700/80 rounded-lg p-4 flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                    <h2 class="font-fantasy text-sm font-bold text-amber-400">🚀 HOW TO RUN ON YOUR LAN</h2>
+                    <ol class="text-xs text-stone-300 space-y-2 list-decimal list-inside">
+                        <li>Click <strong>Download .ZIP Bundle</strong> and extract <code class="text-amber-300">underlords-sanctum-lan.zip</code>.</li>
+                        <li>Open a terminal inside the extracted folder and install dependencies:</li>
+                    </ol>
+                    <pre class="bg-stone-950 border border-stone-800 rounded p-3 font-mono text-xs text-emerald-300 overflow-x-auto">npm install
+npm start</pre>
+                    <p class="text-xs text-stone-400 leading-relaxed">
+                        The server prints your local LAN URL (e.g. <code class="text-amber-300">http://192.168.1.42:3000</code>). Open it on any computer on your Wi-Fi/LAN—published dungeons save to <code class="text-stone-300">data/dungeons.json</code> so neighbors can raid you even when you go offline!
+                    </p>
+                </div>
+
+                <!-- File Inspector Selector -->
+                <div class="pt-2 border-t border-stone-800">
+                    <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1.5">Inspect Bundled File Source:</label>
+                    <select id="file-preview-select" onchange="previewSelectedFile()" class="w-full bg-stone-900 border border-stone-700 rounded px-3 py-1.5 text-xs text-amber-200 font-mono focus:outline-none focus:border-amber-400">
+                        <option value="server.js">server.js (Node.js + Socket.IO LAN Server)</option>
+                        <option value="package.json">package.json</option>
+                        <option value="public/index.html">public/index.html</option>
+                        <option value="public/css/style.css">public/css/style.css</option>
+                        <option value="public/js/game.js">public/js/game.js</option>
+                        <option value="README.md">README.md</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Code Preview Box -->
+        <div class="bg-stone-950 border border-stone-800 rounded-lg overflow-hidden">
+            <div class="px-4 py-2 bg-stone-900 border-b border-stone-800 flex items-center justify-between">
+                <span id="preview-filename" class="font-mono text-xs text-amber-400 font-semibold">server.js</span>
+                <span id="status-badge" class="text-[11px] text-emerald-400">Ready to package</span>
+            </div>
+            <pre id="code-preview-box" class="p-4 font-mono text-xs text-stone-300 max-h-64 overflow-auto leading-relaxed"></pre>
+        </div>
+    </div>
+
+<script>
+// ============================================================================
+// BUNDLED PROJECT FILES FOR ZIP GENERATION
+// ============================================================================
+const PROJECT_FILES = {
+    "package.json": JSON.stringify({
+        name: "underlords-sanctum-lan",
+        version: "1.0.0",
+        description: "3D Dungeon Keeper style editor, spellcaster, and LAN raid game",
+        main: "server.js",
+        scripts: {
+            start: "node server.js"
+        },
+        dependencies: {
+            express: "^4.19.2",
+            "socket.io": "^4.7.5"
+        }
+    }, null, 2),
+
+    "README.md": `# Underlord's Sanctum — 3D Dungeon Editor & LAN Raid Server
+
+## Quick Start
+1. Install Node.js (v18+ recommended).
+2. Run inside this directory:
+   \`\`\`bash
+   npm install
+   npm start
+   \`\`\`
+3. Open the LAN IP printed in the console (e.g. \`http://192.168.1.x:3000\`) in your browser and share the URL with friends on the same network.
+
+## Features Included
+- **3D Dungeon Architect (Three.js):** Dig walls, claim stone floors, build Treasuries (+5g/s), Mana Vaults (+3d/s), and Arcane Libraries (+2exp/s).
+- **Lockable Doors & Floor Traps:** Toggle doors between Locked/Unlocked; place Spike, Frost, and Blast traps with arming & cooldown timers.
+- **Role-Based Units:** Tank, Healer, Ranged/AoE, Thief/Stealer, and Sapper/Door-Breaker across both Dungeon Defenders and hired Raid Warbands.
+- **Knowledge & Mana Spellbook:** Research spells with Knowledge (\`exp\`) and cast them directly on the 3D battlefield using Diamonds (\`d\`).
+- **World Map & Offline Snapshot Raids:** Published dungeons persist in \`data/dungeons.json\` on the server so neighbors can raid your saved dungeon snapshot even after you disconnect.
+`,
+
+    "server.js": `const express = require('express');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { Server } = require('socket.io');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+const PORT = process.env.PORT || 3000;
+const DATA_DIR = path.join(__dirname, 'data');
+const SNAPSHOT_FILE = path.join(DATA_DIR, 'dungeons.json');
+
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Ensure persistent snapshot storage exists for offline raiding
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+
+let savedDungeons = new Map();
+if (fs.existsSync(SNAPSHOT_FILE)) {
+    try {
+        const raw = JSON.parse(fs.readFileSync(SNAPSHOT_FILE, 'utf8'));
+        for (const [id, doc] of Object.entries(raw)) {
+            savedDungeons.set(id, { ...doc, online: false });
+        }
+    } catch (err) {
+        console.warn('Could not load saved snapshots:', err.message);
+    }
+}
+
+function persistSnapshots() {
+    const obj = {};
+    for (const [id, doc] of savedDungeons.entries()) {
+        obj[id] = { ...doc, online: false };
+    }
+    fs.writeFileSync(SNAPSHOT_FILE, JSON.stringify(obj, null, 2));
+}
+
+function getWorldLobbyList() {
+    return Array.from(savedDungeons.values()).map(d => ({
+        keeperId: d.keeperId,
+        name: d.name,
+        biome: d.biome,
+        wx: d.wx,
+        wz: d.wz,
+        online: !!d.online,
+        defenders: (d.entities || []).filter(e => e.category === 'creatures').length,
+        treasure: (d.entities || []).reduce((sum, e) => sum + (e.goldVal || 0) + (e.diamondVal || 0) * 2, 0),
+        updatedAt: d.updatedAt
+    }));
+}
+
+io.on('connection', (socket) => {
+    let boundKeeperId = null;
+    console.log(\`[+] Socket connected: \${socket.id}\`);
+
+    // Send current world map & peer list immediately
+    socket.emit('world_lobby_update', getWorldLobbyList());
+
+    // Keeper registers or publishes their dungeon snapshot
+    socket.on('publish_dungeon', (payload) => {
+        if (!payload || !payload.keeperId || !Array.isArray(payload.grid)) return;
+        boundKeeperId = payload.keeperId;
+
+        const record = {
+            keeperId: payload.keeperId,
+            socketId: socket.id,
+            name: payload.name || \`Keeper_\${payload.keeperId.slice(0, 4)}\`,
+            biome: payload.biome || 'Volcanic Basalt',
+            wx: typeof payload.wx === 'number' ? payload.wx : 2,
+            wz: typeof payload.wz === 'number' ? payload.wz : 2,
+            grid: payload.grid,
+            entities: payload.entities || [],
+            online: true,
+            updatedAt: Date.now()
+        };
+
+        savedDungeons.set(boundKeeperId, record);
+        persistSnapshots();
+        io.emit('world_lobby_update', getWorldLobbyList());
+    });
+
+    // Attacker requests a target dungeon (works whether target is online or offline!)
+    socket.on('request_dungeon_snapshot', ({ targetKeeperId }) => {
+        const target = savedDungeons.get(targetKeeperId);
+        if (!target) {
+            socket.emit('raid_error', { message: 'Target dungeon snapshot not found.' });
+            return;
+        }
+        socket.emit('dungeon_snapshot_loaded', target);
+
+        // Notify defender if they are currently online on LAN
+        if (target.online && target.socketId && target.socketId !== socket.id) {
+            io.to(target.socketId).emit('under_attack_alert', {
+                attackerSocket: socket.id,
+                message: 'A neighboring Keeper is raiding your dungeon snapshot!'
+            });
+        }
+    });
+
+    // Report raid loot results back to server
+    socket.on('raid_completed', ({ targetKeeperId, stolenGold, stolenDiamonds, stolenExp }) => {
+        const target = savedDungeons.get(targetKeeperId);
+        if (target && target.online && target.socketId) {
+            io.to(target.socketId).emit('raid_defense_report', {
+                stolenGold,
+                stolenDiamonds,
+                stolenExp
+            });
+        }
+    });
+
+    socket.on('disconnect', () => {
+        if (boundKeeperId && savedDungeons.has(boundKeeperId)) {
+            const doc = savedDungeons.get(boundKeeperId);
+            doc.online = false;
+            doc.socketId = null;
+            savedDungeons.set(boundKeeperId, doc);
+            persistSnapshots();
+            io.emit('world_lobby_update', getWorldLobbyList());
+        }
+        console.log(\`[-] Socket disconnected: \${socket.id}\`);
+    });
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+    const nets = os.networkInterfaces();
+    const lanIp = Object.values(nets)
+        .flat()
+        .find((i) => i && i.family === 'IPv4' && !i.internal)?.address;
+    console.log('====================================================');
+    console.log(\` Underlord's Sanctum LAN Server Active!\`);
+    console.log(\` Local:   http://localhost:\${PORT}\`);
+    if (lanIp) console.log(\` LAN URL: http://\${lanIp}:\${PORT}\`);
+    console.log('====================================================');
+});
+`,
+
+    "public/css/style.css": `:root {
+    --stone-dark: #141218;
+    --stone-mid: #1f1b24;
+    --gold-bright: #f5c542;
+    --gold-dim: #9e7b24;
+}
+body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #09080b;
+    font-family: 'Inter', sans-serif;
+    color: #e5e1e6;
+    user-select: none;
+}
+.font-fantasy { font-family: 'Cinzel', serif; }
+.dk-panel {
+    background: linear-gradient(180deg, rgba(31, 27, 36, 0.95) 0%, rgba(18, 15, 22, 0.97) 100%);
+    border: 2px solid #4a3f35;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(245, 197, 66, 0.2);
+    border-radius: 8px;
+}
+.dk-btn {
+    background: linear-gradient(180deg, #2d2633 0%, #1c1721 100%);
+    border: 1px solid #594a3c;
+    color: #dcd6df;
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.dk-btn:hover {
+    border-color: var(--gold-bright);
+    background: linear-gradient(180deg, #3b3242 0%, #251f2b 100%);
+    color: #fff;
+}
+.dk-btn.active {
+    border: 2px solid var(--gold-bright);
+    background: linear-gradient(180deg, #4a3520 0%, #291c11 100%);
+    color: var(--gold-bright);
+    box-shadow: 0 0 12px rgba(245, 197, 66, 0.45);
+}
+.dk-btn-crimson {
+    background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%);
+    border: 1px solid #ef4444;
+    color: #fecaca;
+    box-shadow: 0 0 14px rgba(220, 38, 38, 0.45);
+}
+.dk-btn-crimson:hover {
+    background: linear-gradient(180deg, #991b1b 0%, #5c0d0d 100%);
+    color: #fff;
+}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #120f16; }
+::-webkit-scrollbar-thumb { background: #4a3f35; border-radius: 3px; }
+.floating-hp-bar {
+    position: absolute;
+    width: 38px;
+    height: 5px;
+    background: rgba(0, 0, 0, 0.85);
+    border: 1px solid #000;
+    border-radius: 2px;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    overflow: hidden;
+    z-index: 15;
+}
+.floating-hp-fill { height: 100%; transition: width 0.1s linear; }
+.damage-popup {
+    position: absolute;
+    font-family: 'Cinzel', serif;
+    font-weight: 900;
+    font-size: 13px;
+    pointer-events: none;
+    text-shadow: 0 2px 4px #000, 0 0 6px #000;
+    animation: floatUpFade 1s ease-out forwards;
+    z-index: 25;
+    transform: translate(-50%, -50%);
+}
+@keyframes floatUpFade {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.9); }
+    25% { transform: translate(-50%, -110%) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -220%) scale(0.95); }
+}
+#canvas-container { position: fixed; inset: 0; z-index: 1; }
+.hud-layer { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+.hud-interactive { pointer-events: auto; }
+`,
+
+    "public/index.html": `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Underlord's Sanctum - 3D Dungeon Editor & LAN Raid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="floating-ui-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <div class="hud-layer flex flex-col justify-between p-2 sm:p-3">
+        <!-- TOP BAR: 3 Currencies + LAN & Raid Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="dk-panel hud-interactive px-3 py-2 flex flex-wrap items-center gap-3">
+                <div>
+                    <h1 class="font-fantasy text-sm sm:text-base font-bold text-amber-400 leading-tight">UNDERLORD'S SANCTUM</h1>
+                    <div class="flex items-center gap-2 text-[10px]">
+                        <span id="lan-status-dot" class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
+                        <span id="lan-status-text" class="text-stone-400">Connecting LAN...</span>
+                    </div>
+                </div>
+
+                <!-- Gold (g) -->
+                <div class="bg-black/50 px-2.5 py-1 rounded border border-amber-700/50">
+                    <div class="text-[9px] uppercase text-stone-400">Gold (g) <span id="gold-rate" class="text-emerald-400">+5/s</span></div>
+                    <div id="gold-display" class="font-fantasy font-bold text-amber-300 text-xs sm:text-sm">2,500 / 3,000</div>
+                </div>
+
+                <!-- Diamonds / Mana (d) -->
+                <div class="bg-black/50 px-2.5 py-1 rounded border border-cyan-700/50">
+                    <div class="text-[9px] uppercase text-stone-400">Diamonds (d) <span id="diamond-rate" class="text-cyan-400">+3/s</span></div>
+                    <div id="diamond-display" class="font-fantasy font-bold text-cyan-300 text-xs sm:text-sm">120 / 300</div>
+                </div>
+
+                <!-- Knowledge (exp) -->
+                <div class="bg-black/50 px-2.5 py-1 rounded border border-purple-700/50">
+                    <div class="text-[9px] uppercase text-stone-400">Knowledge (exp) <span id="exp-rate" class="text-purple-400">+2/s</span></div>
+                    <div id="exp-display" class="font-fantasy font-bold text-purple-300 text-xs sm:text-sm">150 / 300</div>
+                </div>
+            </div>
+
+            <div class="dk-panel hud-interactive px-3 py-2 flex flex-wrap items-center gap-2">
+                <button onclick="publishMyDungeon()" class="dk-btn px-2.5 py-1.5 rounded text-xs font-semibold text-emerald-300 border-emerald-700/70">
+                    📡 Publish Map
+                </button>
+                <button onclick="openLanModal()" class="dk-btn px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5">
+                    <span>🗺️</span>
+                    <span>World & LAN Lobby</span>
+                </button>
+                <button id="raid-toggle-btn" onclick="toggleRaidSimulation()" class="dk-btn-crimson px-3.5 py-1.5 rounded text-xs font-fantasy font-bold tracking-wide cursor-pointer">
+                    <span id="raid-btn-text">⚔️ LAUNCH RAID</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- MIDDLE: Left Warband + Spellbook | Right World Mini-Map + Chronicle -->
+        <div class="flex-1 flex items-center justify-between my-2 pointer-events-none">
+            <!-- Left Panel: Tabs for Hire Raiders & Spellbook -->
+            <div class="dk-panel hud-interactive w-64 max-h-[62vh] flex flex-col overflow-hidden">
+                <div class="grid grid-cols-2 border-b border-stone-700 bg-black/40">
+                    <button onclick="setLeftTab('warband')" id="left-tab-warband" class="py-2 text-xs font-fantasy font-bold text-amber-400 border-b-2 border-amber-400">⚔️ WARBAND</button>
+                    <button onclick="setLeftTab('spells')" id="left-tab-spells" class="py-2 text-xs font-fantasy font-bold text-stone-400">✨ SPELLS</button>
+                </div>
+
+                <!-- Warband View -->
+                <div id="left-view-warband" class="flex-1 flex flex-col overflow-hidden">
+                    <div class="p-2 overflow-y-auto space-y-1.5 flex-1" id="hire-roster-list"></div>
+                    <div class="p-2 border-t border-stone-700 bg-black/50">
+                        <div class="flex justify-between text-[10px] text-stone-400 mb-1">
+                            <span>Squad (<span id="warband-count-badge">0/8</span>)</span>
+                            <button onclick="clearWarband()" class="text-red-400 underline">Clear</button>
+                        </div>
+                        <div id="active-warband-chips" class="flex flex-wrap gap-1 min-h-[24px]"></div>
+                    </div>
+                </div>
+
+                <!-- Spellbook View -->
+                <div id="left-view-spells" class="hidden flex-1 flex-col overflow-y-auto p-2 space-y-1.5">
+                    <div class="text-[10px] text-stone-400 bg-black/40 p-1.5 rounded">
+                        Unlock spells with <strong>Knowledge (exp)</strong>, then select and click the 3D map to cast with <strong>Diamonds (d)</strong>.
+                    </div>
+                    <div id="spellbook-list" class="space-y-1.5"></div>
+                </div>
+            </div>
+
+            <!-- Right Panel: World Mini-Map + Chronicle -->
+            <div class="hidden sm:flex flex-col gap-2 w-64 max-h-[62vh]">
+                <div class="dk-panel hud-interactive p-2.5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="font-fantasy text-xs font-bold text-amber-400">🧭 REGIONAL WORLD MAP</span>
+                        <button onclick="openLanModal()" class="text-[10px] text-sky-300 underline">Expand</button>
+                    </div>
+                    <canvas id="hud-world-canvas" width="232" height="128" class="w-full rounded border border-stone-700 cursor-pointer" onclick="openLanModal()"></canvas>
+                    <div id="hud-biome-label" class="text-[10px] text-stone-400 mt-1 flex justify-between">
+                        <span>Biome: Volcanic Basalt</span>
+                        <span>Coords: (2, 2)</span>
+                    </div>
+                </div>
+
+                <div class="dk-panel hud-interactive flex flex-col h-44 overflow-hidden">
+                    <div class="px-3 py-1.5 border-b border-stone-700 bg-black/40 flex items-center justify-between">
+                        <span class="font-fantasy text-xs font-bold text-amber-400">📜 CHRONICLE</span>
+                        <span id="sim-status-pill" class="text-[10px] px-1.5 py-0.5 rounded bg-stone-800 text-stone-300">BUILD</span>
+                    </div>
+                    <div id="event-log" class="p-2 overflow-y-auto flex-1 space-y-1 text-[11px] font-mono"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM BAR: Dungeon Architect Palette -->
+        <div class="flex justify-center">
+            <div class="dk-panel hud-interactive p-2 max-w-full overflow-x-auto">
+                <div class="flex items-center gap-1.5 mb-2 border-b border-stone-700/70 pb-1.5">
+                    <button onclick="setToolCategory('terrain')" id="tab-terrain" class="dk-btn active px-3 py-1 rounded text-xs font-fantasy font-bold">⛏️ ROOMS & DOORS</button>
+                    <button onclick="setToolCategory('creatures')" id="tab-creatures" class="dk-btn px-3 py-1 rounded text-xs font-fantasy font-bold">👹 DEFENDERS</button>
+                    <button onclick="setToolCategory('loot_traps')" id="tab-loot_traps" class="dk-btn px-3 py-1 rounded text-xs font-fantasy font-bold">💎 LOOT & TRAPS</button>
+                    <div class="flex-1"></div>
+                    <button onclick="resetDefaultDungeon()" class="dk-btn px-2.5 py-1 rounded text-[11px]">↺ Reset</button>
+                </div>
+                <div id="tool-buttons-row" class="flex items-center gap-2 min-w-max"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- WORLD MAP & LAN LOBBY MODAL -->
+    <div id="lan-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="dk-panel max-w-4xl w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-stone-700 pb-3">
+                <div>
+                    <h2 class="font-fantasy text-xl font-bold text-amber-400">🗺️ WORLD TERRAIN MAP & LAN LOBBY</h2>
+                    <p class="text-xs text-stone-400">Select any online Keeper or offline saved dungeon snapshot on the world map to invade.</p>
+                </div>
+                <button onclick="closeModal('lan-modal')" class="dk-btn px-2.5 py-1 rounded text-xs">✕</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <canvas id="lobby-world-canvas" width="400" height="280" class="w-full rounded-lg border-2 border-stone-700"></canvas>
+                    <div class="flex flex-wrap gap-3 text-[11px] text-stone-300 mt-2">
+                        <span>🌋 Volcanic Basalt</span>
+                        <span>🌿 Mossy Cavern</span>
+                        <span>💎 Crystal Wastes</span>
+                        <span>❄️ Frost Peaks</span>
+                    </div>
+                </div>
+                <div class="flex flex-col justify-between space-y-3">
+                    <div id="lan-peer-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+                    <div class="bg-black/40 border border-stone-700 rounded p-2.5 text-xs text-stone-300">
+                        <strong>Offline Snapshot Raiding:</strong> Dungeons published to <code class="text-amber-300">server.js</code> remain raidable even after the owner disconnects.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-opacity duration-300 opacity-0">
+        <div id="toast-msg" class="dk-panel px-4 py-2 text-xs font-fantasy font-bold text-amber-300 border-amber-500"></div>
+    </div>
+
+    <script src="/js/game.js"></script>
+</body>
+</html>
+`,
+
+    "public/js/game.js": `/**
+ * Underlord's Sanctum - 3D Three.js Client + Socket.IO LAN Multiplayer
+ */
+const GRID_SIZE = 20;
+const TILE_SIZE = 2.0;
+const HALF_WORLD = (GRID_SIZE * TILE_SIZE) / 2;
+
+const TILE = {
+    SOLID_ROCK: 0, DIRT: 1, FLOOR: 2, TREASURY: 3,
+    LAIR: 4, HEART: 5, PORTAL: 6, MANA_VAULT: 7, LIBRARY: 8
+};
+
+const TOOLS = {
+    terrain: [
+        { id: 'dig', name: 'Dig Dirt', cost: 10, icon: '⛏️' },
+        { id: 'wall', name: 'Dirt Wall', cost: 25, icon: '🧱' },
+        { id: 'floor', name: 'Stone Floor', cost: 15, icon: '⬛' },
+        { id: 'treasury', name: 'Treasury (+5g/s)', cost: 60, icon: '🟨' },
+        { id: 'mana_vault', name: 'Mana Vault (+3d/s)', cost: 80, icon: '🔷' },
+        { id: 'library', name: 'Library (+2exp/s)', cost: 80, icon: '📚' },
+        { id: 'lair', name: 'Lair', cost: 40, icon: '🟥' },
+        { id: 'door', name: 'Lockable Door', cost: 75, icon: '🚪' },
+        { id: 'heart', name: 'Heart', cost: 0, icon: '💜' },
+        { id: 'portal', name: 'Portal', cost: 0, icon: '🌀' }
+    ],
+    creatures: [
+        { id: 'bile_demon', name: 'Bile Demon', role: 'Tank', cost: 450, icon: '👹', hp: 360, atk: 38, speed: 1.6, range: 1.6, color: 0x16a34a },
+        { id: 'dark_cleric', name: 'Dark Cleric', role: 'Healer', cost: 300, icon: '🩺', hp: 140, atk: 24, speed: 2.2, range: 4.5, color: 0xec4899 },
+        { id: 'warlock', name: 'Warlock', role: 'Ranged/AoE', cost: 280, icon: '🧙‍♂️', hp: 135, atk: 32, speed: 2.3, range: 4.8, color: 0x7c3aed },
+        { id: 'shadow_thief', name: 'Shadow Imp', role: 'Thief/Stealer', cost: 180, icon: '🗡️', hp: 110, atk: 22, speed: 3.6, range: 1.4, color: 0xd97706 },
+        { id: 'goblin_sapper', name: 'Goblin Sapper', role: 'Sapper', cost: 240, icon: '💣', hp: 150, atk: 45, speed: 2.6, range: 1.5, color: 0xea580c },
+        { id: 'erase_entity', name: 'Dismiss', role: '', cost: 0, icon: '❌' }
+    ],
+    loot_traps: [
+        { id: 'gold_chest', name: 'Gold Chest', cost: 400, goldVal: 500, icon: '🧰' },
+        { id: 'diamond_node', name: 'Diamond Cluster', cost: 350, diamondVal: 150, icon: '💎' },
+        { id: 'knowledge_tome', name: 'Arcane Tome', cost: 350, expVal: 120, icon: '📖' },
+        { id: 'spike_trap', name: 'Spike Trap', cost: 140, damage: 55, cooldown: 5, icon: '🗡️' },
+        { id: 'frost_trap', name: 'Frost Trap', cost: 180, damage: 30, cooldown: 6, icon: '❄️' },
+        { id: 'blast_trap', name: 'Blast Rune', cost: 260, damage: 115, cooldown: 9, icon: '💥' },
+        { id: 'erase_entity', name: 'Remove', cost: 0, icon: '❌' }
+    ]
+};
+
+const RAIDER_CATALOG = [
+    { id: 'paladin', name: 'Royal Paladin', role: 'Tank', cost: 240, icon: '🛡️', hp: 280, atk: 26, speed: 2.1, range: 1.5, color: 0x3b82f6 },
+    { id: 'priestess', name: 'High Priestess', role: 'Healer', cost: 220, icon: '✨', hp: 130, atk: 22, speed: 2.4, range: 4.5, color: 0xf472b6 },
+    { id: 'wizard', name: 'Battle Wizard', role: 'Ranged/AoE', cost: 280, icon: '🔮', hp: 120, atk: 36, speed: 2.3, range: 4.8, color: 0x6366f1 },
+    { id: 'rogue', name: 'Shadow Rogue', role: 'Thief/Stealer', cost: 190, icon: '🥷', hp: 125, atk: 24, speed: 3.5, range: 1.4, color: 0x10b981 },
+    { id: 'dwarf_sapper', name: 'Dwarf Sapper', role: 'Sapper', cost: 230, icon: '🪓', hp: 195, atk: 34, speed: 2.5, range: 1.5, color: 0xf59e0b }
+];
+
+const SPELL_CATALOG = [
+    { id: 'lightning', name: 'Lightning Bolt', expCost: 60, manaCost: 35, icon: '⚡', desc: '95 dmg to enemy unit' },
+    { id: 'heal', name: 'Divine Mend', expCost: 50, manaCost: 30, icon: '💚', desc: 'Heal allies +90 HP' },
+    { id: 'haste', name: 'Arcane Haste', expCost: 70, manaCost: 40, icon: '💨', desc: 'Boost ally speed 6s' },
+    { id: 'freeze', name: 'Frost Nova', expCost: 80, manaCost: 45, icon: '🧊', desc: 'Freeze enemies 4s' },
+    { id: 'recall', name: 'Blink / Recall', expCost: 90, manaCost: 50, icon: '🌀', desc: 'Teleport ally to target tile' },
+    { id: 'meteor', name: 'Meteor Strike', expCost: 130, manaCost: 85, icon: '☄️', desc: '140 AoE damage' }
+];
+
+const BIOMES = [
+    { name: 'Volcanic Basalt', color: '#451a1a' },
+    { name: 'Mossy Cavern', color: '#143824' },
+    { name: 'Crystal Wastes', color: '#172e4d' },
+    { name: 'Frost Peaks', color: '#273647' }
+];
+
+let state = {
+    keeperId: localStorage.getItem('dk_keeper_id') || ('keeper_' + Math.random().toString(36).slice(2, 8)),
+    keeperName: localStorage.getItem('dk_keeper_name') || ('Underlord_' + Math.floor(100 + Math.random() * 900)),
+    biome: 'Volcanic Basalt',
+    wx: 2, wz: 2,
+    gold: 2500, diamonds: 120, exp: 150,
+    activeCategory: 'terrain',
+    selectedTool: 'dig',
+    unlockedSpells: ['lightning', 'heal'],
+    activeSpell: null,
+    grid: [],
+    entities: [],
+    hiredWarband: ['paladin', 'priestess', 'rogue', 'dwarf_sapper'],
+    worldPeers: [],
+    activeTargetKeeperId: null,
+    isRaiding: false,
+    raidUnits: [],
+    hoveredTile: null,
+    isMouseDown: false
+};
+localStorage.setItem('dk_keeper_id', state.keeperId);
+localStorage.setItem('dk_keeper_name', state.keeperName);
+
+let socket = null;
+let scene, camera, renderer, controls, raycaster, mouse, cursorMesh, groundPlane;
+let tileMeshes = [], entityMeshes = new Map(), raidUnitMeshes = new Map();
+let clock = new THREE.Clock(), keysPressed = {}, resourceAccum = 0;
+
+// --- SOCKET.IO LAN CONNECTION ---
+function initSocketLAN() {
+    if (typeof io === 'undefined') return;
+    socket = io();
+
+    socket.on('connect', () => {
+        document.getElementById('lan-status-dot').className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+        document.getElementById('lan-status-text').textContent = 'LAN Connected';
+        publishMyDungeon(true);
+    });
+
+    socket.on('disconnect', () => {
+        document.getElementById('lan-status-dot').className = 'inline-block w-2 h-2 rounded-full bg-red-500';
+        document.getElementById('lan-status-text').textContent = 'Offline Mode';
+    });
+
+    socket.on('world_lobby_update', (peers) => {
+        state.worldPeers = peers;
+        renderWorldMaps();
+        renderLanPeerList();
+    });
+
+    socket.on('dungeon_snapshot_loaded', (doc) => {
+        if (state.isRaiding) stopRaidSimulation();
+        state.activeTargetKeeperId = doc.keeperId;
+        state.grid = doc.grid;
+        state.entities = doc.entities || [];
+        rebuildEntire3DScene();
+        updateResourceHUD();
+        closeModal('lan-modal');
+        showToast(\`Loaded \${doc.name}'s Dungeon (\${doc.online ? 'ONLINE' : 'OFFLINE SNAPSHOT'})!\`);
+        addLog(\`🗺️ Loaded \${doc.name}'s \${doc.biome} dungeon. Click LAUNCH RAID!\`, 'text-amber-300 font-bold');
+    });
+
+    socket.on('under_attack_alert', (data) => showToast('⚠️ ' + data.message));
+}
+
+function publishMyDungeon(silent = false) {
+    if (!socket || !socket.connected) {
+        if (!silent) showToast('Not connected to Node.js server.js');
+        return;
+    }
+    socket.emit('publish_dungeon', {
+        keeperId: state.keeperId,
+        name: state.keeperName,
+        biome: state.biome,
+        wx: state.wx,
+        wz: state.wz,
+        grid: state.grid,
+        entities: state.entities
+    });
+    if (!silent) {
+        showToast('Dungeon snapshot published to LAN & Offline World Map!');
+        addLog('📡 Published dungeon layout to LAN World Map.', 'text-emerald-300');
+    }
+}
+
+// --- RESOURCE CAPS & CONTINUOUS GENERATION ---
+function getResourceStats() {
+    let treasuryCount = 0, vaultCount = 0, libraryCount = 0;
+    for (let z = 0; z < GRID_SIZE; z++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+            if (state.grid[z][x] === TILE.TREASURY) treasuryCount++;
+            if (state.grid[z][x] === TILE.MANA_VAULT) vaultCount++;
+            if (state.grid[z][x] === TILE.LIBRARY) libraryCount++;
+        }
+    }
+    const nodeGold = state.entities.reduce((s, e) => s + (e.goldVal || 0), 0);
+    const nodeDiamonds = state.entities.reduce((s, e) => s + (e.diamondVal || 0), 0);
+    const nodeExp = state.entities.reduce((s, e) => s + (e.expVal || 0), 0);
+
+    return {
+        goldRate: treasuryCount * 5,
+        goldCap: 2500 + treasuryCount * 250 + nodeGold,
+        diamondRate: vaultCount * 3,
+        diamondCap: 150 + vaultCount * 150 + nodeDiamonds,
+        expRate: libraryCount * 2,
+        expCap: 150 + libraryCount * 120 + nodeExp
+    };
+}
+
+function tickResources(dt) {
+    resourceAccum += dt;
+    if (resourceAccum >= 1.0) {
+        const ticks = Math.floor(resourceAccum);
+        resourceAccum -= ticks;
+        const r = getResourceStats();
+        state.gold = Math.min(r.goldCap, state.gold + r.goldRate * ticks);
+        state.diamonds = Math.min(r.diamondCap, state.diamonds + r.diamondRate * ticks);
+        state.exp = Math.min(r.expCap, state.exp + r.expRate * ticks);
+        updateResourceHUD();
+    }
+}
+
+function updateResourceHUD() {
+    const r = getResourceStats();
+    document.getElementById('gold-rate').textContent = \`+\${r.goldRate}/s\`;
+    document.getElementById('gold-display').textContent = \`\${Math.floor(state.gold).toLocaleString()} / \${r.goldCap.toLocaleString()}\`;
+    document.getElementById('diamond-rate').textContent = \`+\${r.diamondRate}/s\`;
+    document.getElementById('diamond-display').textContent = \`\${Math.floor(state.diamonds)} / \${r.diamondCap}\`;
+    document.getElementById('exp-rate').textContent = \`+\${r.expRate}/s\`;
+    document.getElementById('exp-display').textContent = \`\${Math.floor(state.exp)} / \${r.expCap}\`;
+}
+
+// --- THREE.JS SCENE & MAP BUILDER ---
+function initThreeJS() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x09070d);
+    camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 28, 25);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI / 2.2;
+    controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+
+    scene.add(new THREE.AmbientLight(0x52486b, 0.85));
+    const dir = new THREE.DirectionalLight(0xffdcb0, 0.9);
+    dir.position.set(16, 32, 18);
+    dir.castShadow = true;
+    scene.add(dir);
+
+    raycaster = new THREE.Raycaster();
+    mouse = new THREE.Vector2();
+    groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+    cursorMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(TILE_SIZE, 0.2, TILE_SIZE),
+        new THREE.MeshBasicMaterial({ color: 0xf5c542, transparent: true, opacity: 0.45 })
+    );
+    cursorMesh.visible = false;
+    scene.add(cursorMesh);
+
+    resetDefaultDungeon();
+    setupInput();
+}
+
+function gridToWorld(gx, gz) {
+    return { x: (gx - GRID_SIZE / 2 + 0.5) * TILE_SIZE, z: (gz - GRID_SIZE / 2 + 0.5) * TILE_SIZE };
+}
+
+function worldToGrid(wx, wz) {
+    const gx = Math.floor((wx + HALF_WORLD) / TILE_SIZE);
+    const gz = Math.floor((wz + HALF_WORLD) / TILE_SIZE);
+    return (gx >= 0 && gx < GRID_SIZE && gz >= 0 && gz < GRID_SIZE) ? { x: gx, z: gz } : null;
+}
+
+function resetDefaultDungeon() {
+    if (state.isRaiding) stopRaidSimulation();
+    state.activeTargetKeeperId = null;
+    state.grid = Array.from({ length: GRID_SIZE }, (_, z) =>
+        Array.from({ length: GRID_SIZE }, (_, x) =>
+            (x === 0 || x === GRID_SIZE - 1 || z === 0 || z === GRID_SIZE - 1) ? TILE.SOLID_ROCK : TILE.DIRT
+        )
+    );
+    const carve = (x1, z1, x2, z2, t) => {
+        for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) state.grid[z][x] = t;
+    };
+    carve(8, 2, 11, 5, TILE.FLOOR);
+    state.grid[2][9] = TILE.PORTAL;
+    carve(9, 5, 10, 14, TILE.FLOOR);
+    carve(5, 8, 7, 11, TILE.TREASURY);
+    carve(12, 8, 14, 10, TILE.MANA_VAULT);
+    carve(12, 11, 14, 13, TILE.LIBRARY);
+    carve(7, 14, 12, 17, TILE.FLOOR);
+    state.grid[16][9] = TILE.HEART;
+
+    state.entities = [
+        { id: uid(), category: 'terrain', type: 'door', x: 9, z: 6, locked: true, hp: 160, maxHp: 160 },
+        { id: uid(), category: 'loot_traps', type: 'gold_chest', x: 6, z: 9, goldVal: 500 },
+        { id: uid(), category: 'loot_traps', type: 'diamond_node', x: 13, z: 9, diamondVal: 150 },
+        { id: uid(), category: 'loot_traps', type: 'knowledge_tome', x: 13, z: 12, expVal: 120 },
+        { id: uid(), category: 'loot_traps', type: 'spike_trap', x: 9, z: 8, damage: 55, cooldown: 5, armTimer: 0, cdTimer: 0 },
+        { id: uid(), category: 'creatures', type: 'bile_demon', x: 9, z: 13 },
+        { id: uid(), category: 'creatures', type: 'dark_cleric', x: 10, z: 14 },
+        { id: uid(), category: 'creatures', type: 'warlock', x: 8, z: 14 }
+    ];
+    rebuildEntire3DScene();
+    updateResourceHUD();
+}
+
+function rebuildEntire3DScene() {
+    tileMeshes.flat().forEach(m => m && scene.remove(m));
+    tileMeshes = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+    for (let z = 0; z < GRID_SIZE; z++) for (let x = 0; x < GRID_SIZE; x++) updateTileMesh(x, z);
+
+    entityMeshes.forEach(m => scene.remove(m));
+    entityMeshes.clear();
+    state.entities.forEach(spawnEntityMesh);
+}
+
+function updateTileMesh(x, z) {
+    if (tileMeshes[z][x]) scene.remove(tileMeshes[z][x]);
+    const t = state.grid[z][x];
+    const pos = gridToWorld(x, z);
+    const isWall = t === TILE.SOLID_ROCK || t === TILE.DIRT;
+    const colors = {
+        [TILE.SOLID_ROCK]: 0x18181b, [TILE.DIRT]: 0x4a3525, [TILE.FLOOR]: 0x26222c,
+        [TILE.TREASURY]: 0x854d0e, [TILE.MANA_VAULT]: 0x0e7490, [TILE.LIBRARY]: 0x581c87,
+        [TILE.LAIR]: 0x7f1d1d, [TILE.HEART]: 0x3b0764, [TILE.PORTAL]: 0x0c4a6e
+    };
+    const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(TILE_SIZE * 0.98, isWall ? 2.1 : 0.3, TILE_SIZE * 0.98),
+        new THREE.MeshStandardMaterial({ color: colors[t] || 0x26222c, roughness: 0.7 })
+    );
+    mesh.position.set(pos.x, isWall ? 1.05 : -0.15, pos.z);
+    mesh.castShadow = isWall;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    tileMeshes[z][x] = mesh;
+}
+
+function spawnEntityMesh(ent) {
+    const pos = gridToWorld(ent.x, ent.z);
+    const g = new THREE.Group();
+    g.position.set(pos.x, 0, pos.z);
+
+    if (ent.type === 'door') {
+        const door = new THREE.Mesh(
+            new THREE.BoxGeometry(1.8, 1.8, 0.35),
+            new THREE.MeshStandardMaterial({ color: ent.locked ? 0xb45309 : 0x52525b, metalness: 0.6 })
+        );
+        door.position.y = 0.9;
+        g.add(door);
+    } else if (ent.category === 'creatures') {
+        const def = TOOLS.creatures.find(c => c.id === ent.type);
+        const body = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.32, 0.4, 1.0, 8),
+            new THREE.MeshStandardMaterial({ color: def ? def.color : 0xffffff })
+        );
+        body.position.y = 0.55;
+        g.add(body);
+    } else {
+        const cMap = { gold_chest: 0xfbbf24, diamond_node: 0x22d3ee, knowledge_tome: 0xc084fc, spike_trap: 0x71717a, frost_trap: 0x38bdf8, blast_trap: 0xef4444 };
+        const isTrap = ent.type.includes('trap');
+        const mesh = new THREE.Mesh(
+            isTrap ? new THREE.CylinderGeometry(0.65, 0.65, 0.12, 12) : new THREE.OctahedronGeometry(0.45, 0),
+            new THREE.MeshStandardMaterial({ color: cMap[ent.type] || 0xffffff, emissive: cMap[ent.type] || 0x000000, emissiveIntensity: 0.35 })
+        );
+        mesh.position.y = isTrap ? 0.06 : 0.55;
+        g.add(mesh);
+    }
+
+    scene.add(g);
+    entityMeshes.set(ent.id, g);
+}
+
+// --- INPUT & TOOL / SPELL CASTING ---
+function setupInput() {
+    const dom = renderer.domElement;
+    dom.addEventListener('pointermove', (e) => {
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hit = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(groundPlane, hit)) {
+            state.hoveredTile = worldToGrid(hit.x, hit.z);
+            if (state.hoveredTile) {
+                const w = gridToWorld(state.hoveredTile.x, state.hoveredTile.z);
+                cursorMesh.position.set(w.x, 0.2, w.z);
+                cursorMesh.visible = true;
+            }
+        }
+    });
+
+    dom.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || !state.hoveredTile) return;
+        const { x, z } = state.hoveredTile;
+        if (state.activeSpell) {
+            castActiveSpell(x, z);
+            return;
+        }
+        if (!state.isRaiding) applyTool(x, z);
+    });
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+}
+
+function applyTool(x, z) {
+    const t = state.grid[z][x];
+    if (t === TILE.SOLID_ROCK) return;
+    const existing = state.entities.find(e => e.x === x && e.z === z);
+
+    // Clicking an existing lockable door toggles Locked / Unlocked
+    if (existing && existing.type === 'door' && state.selectedTool !== 'erase_entity') {
+        existing.locked = !existing.locked;
+        scene.remove(entityMeshes.get(existing.id));
+        spawnEntityMesh(existing);
+        showToast(existing.locked ? '🔒 Door LOCKED' : '🔓 Door UNLOCKED');
+        return;
+    }
+
+    const all = [...TOOLS.terrain, ...TOOLS.creatures, ...TOOLS.loot_traps];
+    const tool = all.find(i => i.id === state.selectedTool);
+    if (!tool || tool.cost > state.gold) return;
+
+    if (tool.id === 'erase_entity' && existing) {
+        state.entities = state.entities.filter(e => e.id !== existing.id);
+        scene.remove(entityMeshes.get(existing.id));
+        entityMeshes.delete(existing.id);
+        return;
+    }
+
+    if (state.activeCategory === 'terrain' && tool.id !== 'door') {
+        const map = { dig: TILE.FLOOR, wall: TILE.DIRT, floor: TILE.FLOOR, treasury: TILE.TREASURY, mana_vault: TILE.MANA_VAULT, library: TILE.LIBRARY, lair: TILE.LAIR, heart: TILE.HEART, portal: TILE.PORTAL };
+        if (tool.id === 'dig' && t !== TILE.DIRT) return;
+        if (tool.id !== 'dig' && t === TILE.DIRT) return;
+        state.gold -= tool.cost;
+        state.grid[z][x] = map[tool.id];
+        updateTileMesh(x, z);
+    } else if (!existing && t !== TILE.DIRT) {
+        state.gold -= tool.cost;
+        const ent = {
+            id: uid(), category: tool.id === 'door' ? 'terrain' : state.activeCategory,
+            type: tool.id, x, z,
+            locked: true, hp: 160, maxHp: 160,
+            goldVal: tool.goldVal || 0, diamondVal: tool.diamondVal || 0, expVal: tool.expVal || 0,
+            damage: tool.damage || 0, cooldown: tool.cooldown || 5, armTimer: 1.5, cdTimer: 0
+        };
+        state.entities.push(ent);
+        spawnEntityMesh(ent);
+    }
+    updateResourceHUD();
+}
+
+// --- SPELLBOOK RESEARCH & CASTING ---
+function unlockOrSelectSpell(spellId) {
+    const sp = SPELL_CATALOG.find(s => s.id === spellId);
+    if (!sp) return;
+    if (!state.unlockedSpells.includes(spellId)) {
+        if (state.exp < sp.expCost) return showToast('Not enough Knowledge (exp)!');
+        state.exp -= sp.expCost;
+        state.unlockedSpells.push(spellId);
+        updateResourceHUD();
+        renderSpellbook();
+        showToast(\`Researched \${sp.name}!\`);
+        return;
+    }
+    state.activeSpell = state.activeSpell === spellId ? null : spellId;
+    renderSpellbook();
+    if (state.activeSpell) showToast(\`Click on 3D map to cast \${sp.name} (-\${sp.manaCost}d)\`);
+}
+
+function castActiveSpell(gx, gz) {
+    const sp = SPELL_CATALOG.find(s => s.id === state.activeSpell);
+    if (!sp || state.diamonds < sp.manaCost) {
+        showToast('Insufficient Diamonds (Mana)!');
+        state.activeSpell = null;
+        renderSpellbook();
+        return;
+    }
+    state.diamonds -= sp.manaCost;
+    updateResourceHUD();
+    const w = gridToWorld(gx, gz);
+    addLog(\`✨ Cast \${sp.name} at (\${gx},\${gz})!\`, 'text-cyan-300');
+
+    if (state.isRaiding) {
+        state.raidUnits.forEach(u => {
+            if (u.hp <= 0) return;
+            const d = Math.hypot(u.x - w.x, u.z - w.z);
+            if (sp.id === 'lightning' && u.team === 'attacker' && d < 2.2) u.hp = Math.max(0, u.hp - 95);
+            if (sp.id === 'meteor' && u.team === 'attacker' && d < 3.6) u.hp = Math.max(0, u.hp - 140);
+            if (sp.id === 'freeze' && u.team === 'attacker' && d < 3.2) u.freezeTimer = 4.0;
+            if (sp.id === 'heal' && u.team === 'defender' && d < 3.2) u.hp = Math.min(u.maxHp, u.hp + 90);
+            if (sp.id === 'haste' && u.team === 'defender' && d < 3.2) u.hasteTimer = 6.0;
+            if (sp.id === 'recall' && u.team === 'defender') { u.x = w.x; u.z = w.z; }
+        });
+    }
+    state.activeSpell = null;
+    renderSpellbook();
+}
+
+// --- RAID SIMULATION LOOP ---
+function toggleRaidSimulation() {
+    state.isRaiding ? stopRaidSimulation() : startRaidSimulation();
+}
+
+function startRaidSimulation() {
+    let portal = null, heart = null;
+    for (let z = 0; z < GRID_SIZE; z++) for (let x = 0; x < GRID_SIZE; x++) {
+        if (state.grid[z][x] === TILE.PORTAL) portal = { x, z };
+        if (state.grid[z][x] === TILE.HEART) heart = { x, z };
+    }
+    if (!portal || !heart || state.hiredWarband.length === 0) return showToast('Need Portal, Heart & >=1 Raider!');
+
+    state.isRaiding = true;
+    state.raidUnits = [];
+    document.getElementById('raid-btn-text').textContent = '🏳️ END RAID';
+    document.getElementById('sim-status-pill').textContent = 'RAIDING';
+
+    state.entities.forEach(ent => {
+        if (ent.category === 'creatures') {
+            entityMeshes.get(ent.id).visible = false;
+            const d = TOOLS.creatures.find(c => c.id === ent.type);
+            const p = gridToWorld(ent.x, ent.z);
+            const u = { id: 'def_' + ent.id, team: 'defender', role: d.role, name: d.name, x: p.x, z: p.z, hp: d.hp, maxHp: d.hp, atk: d.atk, speed: d.speed, range: d.range, color: d.color, cd: 0 };
+            state.raidUnits.push(u);
+            spawnRaidUnitMesh(u);
+        }
+    });
+
+    const pw = gridToWorld(portal.x, portal.z);
+    state.hiredWarband.forEach((hid, i) => {
+        const h = RAIDER_CATALOG.find(x => x.id === hid);
+        const u = { id: 'atk_' + i + '_' + uid(), team: 'attacker', role: h.role, name: h.name, x: pw.x, z: pw.z, portal, heart, hp: h.hp, maxHp: h.hp, atk: h.atk, speed: h.speed, range: h.range, color: h.color, cd: 0, loot: { g: 0, d: 0, exp: 0 }, extracted: false };
+        state.raidUnits.push(u);
+        spawnRaidUnitMesh(u);
+    });
+    addLog('⚔️ Raid initiated!', 'text-red-400 font-bold');
+}
+
+function stopRaidSimulation() {
+    state.isRaiding = false;
+    raidUnitMeshes.forEach(m => scene.remove(m));
+    raidUnitMeshes.clear();
+    state.entities.forEach(e => { e.looted = false; if (entityMeshes.get(e.id)) entityMeshes.get(e.id).visible = true; });
+    document.getElementById('raid-btn-text').textContent = '⚔️ LAUNCH RAID';
+    document.getElementById('sim-status-pill').textContent = 'BUILD';
+}
+
+function spawnRaidUnitMesh(u) {
+    const m = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.38, 1.05, 8),
+        new THREE.MeshStandardMaterial({ color: u.color })
+    );
+    m.position.set(u.x, 0.55, u.z);
+    scene.add(m);
+    raidUnitMeshes.set(u.id, m);
+}
+
+function stepRaid(dt) {
+    const attackers = state.raidUnits.filter(u => u.team === 'attacker' && u.hp > 0 && !u.extracted);
+    const defenders = state.raidUnits.filter(u => u.team === 'defender' && u.hp > 0);
+
+    if (attackers.length === 0) {
+        const extracted = state.raidUnits.filter(u => u.extracted);
+        const g = extracted.reduce((s, u) => s + u.loot.g, 0);
+        const d = extracted.reduce((s, u) => s + u.loot.d, 0);
+        const exp = extracted.reduce((s, u) => s + u.loot.exp, 0);
+        state.gold += g; state.diamonds += d; state.exp += exp;
+        updateResourceHUD();
+        if (socket && state.activeTargetKeeperId) {
+            socket.emit('raid_completed', { targetKeeperId: state.activeTargetKeeperId, stolenGold: g, stolenDiamonds: d, stolenExp: exp });
+        }
+        addLog(\`🏆 Raid ended! Looted \${g}g, \${d}d, \${exp}exp.\`, 'text-amber-300 font-bold');
+        stopRaidSimulation();
+        return;
+    }
+
+    for (const u of state.raidUnits) {
+        if (u.hp <= 0 || u.extracted) continue;
+        if (u.freezeTimer > 0) { u.freezeTimer -= dt; continue; }
+        u.cd = Math.max(0, u.cd - dt);
+        const spd = u.speed * (u.hasteTimer > 0 ? 1.5 : 1.0);
+        if (u.hasteTimer > 0) u.hasteTimer -= dt;
+
+        // Healer role prioritizes healing damaged allies
+        if (u.role === 'Healer') {
+            const allies = (u.team === 'attacker' ? attackers : defenders).filter(a => a.hp < a.maxHp * 0.85);
+            if (allies.length > 0 && u.cd <= 0) {
+                allies[0].hp = Math.min(allies[0].maxHp, allies[0].hp + 28);
+                u.cd = 1.4;
+                continue;
+            }
+        }
+
+        const enemies = u.team === 'attacker' ? defenders : attackers;
+        const targetEnemy = enemies.sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0];
+
+        if (targetEnemy && Math.hypot(targetEnemy.x - u.x, targetEnemy.z - u.z) <= 6.0) {
+            const dist = Math.hypot(targetEnemy.x - u.x, targetEnemy.z - u.z);
+            if (dist <= u.range) {
+                if (u.cd <= 0) {
+                    targetEnemy.hp = Math.max(0, targetEnemy.hp - u.atk);
+                    u.cd = 1.0;
+                    if (targetEnemy.hp <= 0) scene.remove(raidUnitMeshes.get(targetEnemy.id));
+                }
+            } else {
+                moveDirect(u, targetEnemy.x, targetEnemy.z, spd, dt);
+            }
+            continue;
+        }
+
+        if (u.team === 'attacker') {
+            const hasLoot = u.loot.g > 0 || u.loot.d > 0 || u.loot.exp > 0;
+            if (hasLoot) {
+                const pw = gridToWorld(u.portal.x, u.portal.z);
+                if (Math.hypot(pw.x - u.x, pw.z - u.z) < 0.9) {
+                    u.extracted = true;
+                    scene.remove(raidUnitMeshes.get(u.id));
+                } else moveDirect(u, pw.x, pw.z, spd, dt);
+            } else {
+                const lootNode = state.entities.find(e => !e.looted && (e.goldVal || e.diamondVal || e.expVal));
+                if (lootNode) {
+                    const lw = gridToWorld(lootNode.x, lootNode.z);
+                    if (Math.hypot(lw.x - u.x, lw.z - u.z) < 0.9) {
+                        lootNode.looted = true;
+                        entityMeshes.get(lootNode.id).visible = false;
+                        u.loot.g += lootNode.goldVal || 0;
+                        u.loot.d += lootNode.diamondVal || 0;
+                        u.loot.exp += lootNode.expVal || 0;
+                        addLog(\`💰 \${u.name} stole treasure!\`, 'text-amber-300');
+                    } else moveDirect(u, lw.x, lw.z, spd, dt);
+                } else {
+                    const hw = gridToWorld(u.heart.x, u.heart.z);
+                    moveDirect(u, hw.x, hw.z, spd, dt);
+                }
+            }
+        }
+    }
+}
+
+function moveDirect(u, tx, tz, spd, dt) {
+    const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz);
+    if (d > 0.05) {
+        const nextX = u.x + (dx / d) * spd * dt;
+        const nextZ = u.z + (dz / d) * spd * dt;
+        const g = worldToGrid(nextX, nextZ);
+        if (g && state.grid[g.z][g.x] !== TILE.DIRT && state.grid[g.z][g.x] !== TILE.SOLID_ROCK) {
+            // Check locked door slowdown / sapper bonus
+            const door = state.entities.find(e => e.type === 'door' && e.locked && e.x === g.x && e.z === g.z);
+            if (door) {
+                door.hp -= (u.role === 'Sapper' ? 60 : 12) * dt;
+                if (door.hp <= 0) {
+                    door.locked = false;
+                    addLog('💥 A locked door was breached!', 'text-orange-400');
+                }
+                return;
+            }
+            u.x = nextX;
+            u.z = nextZ;
+            const m = raidUnitMeshes.get(u.id);
+            if (m) m.position.set(u.x, 0.55, u.z);
+        }
+    }
+}
+
+// --- WORLD MAP & UI RENDERERS ---
+function renderWorldMaps() {
+    ['hud-world-canvas', 'lobby-world-canvas'].forEach(cid => {
+        const c = document.getElementById(cid);
+        if (!c) return;
+        const ctx = c.getContext('2d');
+        const cols = 6, rows = 4;
+        const cw = c.width / cols, ch = c.height / rows;
+        for (let r = 0; r < rows; r++) {
+            for (let col = 0; col < cols; col++) {
+                const biome = BIOMES[(r + col) % BIOMES.length];
+                ctx.fillStyle = biome.color;
+                ctx.fillRect(col * cw, r * ch, cw - 1, ch - 1);
+            }
+        }
+        // Draw self
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc((state.wx + 0.5) * cw, (state.wz + 0.5) * ch, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Draw peers
+        state.worldPeers.forEach(p => {
+            if (p.keeperId === state.keeperId) return;
+            ctx.fillStyle = p.online ? '#34d399' : '#94a3b8';
+            ctx.beginPath();
+            ctx.arc(((p.wx || 1) + 0.5) * cw, ((p.wz || 1) + 0.5) * ch, 6, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    });
+}
+
+function renderLanPeerList() {
+    const list = document.getElementById('lan-peer-list');
+    const peers = state.worldPeers.filter(p => p.keeperId !== state.keeperId);
+    if (peers.length === 0) {
+        list.innerHTML = '<div class="text-xs text-stone-400 p-3 bg-black/40 rounded">No neighboring Keepers published yet. Open a second browser tab on this LAN and click "Publish Map"!</div>';
+        return;
+    }
+    list.innerHTML = peers.map(p => \`
+        <div class="bg-black/50 border border-stone-700 rounded p-2.5 flex items-center justify-between">
+            <div>
+                <div class="text-xs font-bold text-amber-300">\${p.name} <span class="text-[10px] \${p.online ? 'text-emerald-400' : 'text-stone-400'}">[\${p.online ? 'ONLINE' : 'OFFLINE SNAPSHOT'}]</span></div>
+                <div class="text-[10px] text-stone-400">\${p.biome} • Defenders: \${p.defenders} • Loot: \${p.treasure}</div>
+            </div>
+            <button onclick="requestRaidTarget('\${p.keeperId}')" class="dk-btn-crimson px-3 py-1 rounded text-xs font-bold">⚔️ Invade</button>
+        </div>
+    \`).join('');
+}
+
+function requestRaidTarget(targetKeeperId) {
+    if (socket) socket.emit('request_dungeon_snapshot', { targetKeeperId });
+}
+
+function renderToolbar() {
+    ['terrain', 'creatures', 'loot_traps'].forEach(c => document.getElementById('tab-' + c).classList.toggle('active', c === state.activeCategory));
+    document.getElementById('tool-buttons-row').innerHTML = TOOLS[state.activeCategory].map(t => \`
+        <button onclick="state.selectedTool='\${t.id}';renderToolbar()" class="dk-btn px-2.5 py-1.5 rounded flex flex-col items-center min-w-[78px] \${state.selectedTool === t.id ? 'active' : ''}">
+            <span class="text-base">\${t.icon}</span>
+            <span class="text-[10px] font-bold">\${t.name}</span>
+            <span class="text-[9px] text-amber-400">\${t.cost ? t.cost + 'g' : 'Free'}</span>
+        </button>
+    \`).join('');
+}
+
+function setToolCategory(c) { state.activeCategory = c; state.selectedTool = TOOLS[c][0].id; renderToolbar(); }
+function setLeftTab(tab) {
+    document.getElementById('left-view-warband').classList.toggle('hidden', tab !== 'warband');
+    document.getElementById('left-view-spells').classList.toggle('hidden', tab !== 'spells');
+}
+
+function renderHireRoster() {
+    document.getElementById('hire-roster-list').innerHTML = RAIDER_CATALOG.map(h => \`
+        <div class="bg-black/45 border border-stone-700 rounded p-1.5 flex items-center justify-between">
+            <div>
+                <div class="text-xs font-bold">\${h.icon} \${h.name}</div>
+                <div class="text-[10px] text-stone-400">\${h.role} • HP \${h.hp} • ATK \${h.atk}</div>
+            </div>
+            <button onclick="hireRaider('\${h.id}')" class="dk-btn px-2 py-1 rounded text-[10px] font-bold text-amber-300">+\${h.cost}g</button>
+        </div>
+    \`).join('');
+    updateWarbandChips();
+}
+
+function hireRaider(id) {
+    const h = RAIDER_CATALOG.find(x => x.id === id);
+    if (!h || state.hiredWarband.length >= 8 || state.gold < h.cost) return showToast('Cannot hire unit!');
+    state.gold -= h.cost;
+    state.hiredWarband.push(id);
+    updateResourceHUD();
+    updateWarbandChips();
+}
+
+function clearWarband() { state.hiredWarband = []; updateWarbandChips(); }
+function updateWarbandChips() {
+    document.getElementById('warband-count-badge').textContent = \`\${state.hiredWarband.length}/8\`;
+    document.getElementById('active-warband-chips').innerHTML = state.hiredWarband.map(id => {
+        const h = RAIDER_CATALOG.find(x => x.id === id);
+        return \`<span class="bg-sky-950 border border-sky-700 text-sky-200 text-[10px] px-1.5 py-0.5 rounded">\${h.icon} \${h.role}</span>\`;
+    }).join('');
+}
+
+function renderSpellbook() {
+    document.getElementById('spellbook-list').innerHTML = SPELL_CATALOG.map(s => {
+        const unlocked = state.unlockedSpells.includes(s.id);
+        const active = state.activeSpell === s.id;
+        return \`
+            <div class="bg-black/45 border \${active ? 'border-cyan-400' : 'border-stone-700'} rounded p-2 flex items-center justify-between">
+                <div>
+                    <div class="text-xs font-bold text-cyan-200">\${s.icon} \${s.name}</div>
+                    <div class="text-[10px] text-stone-400">\${s.desc}</div>
+                </div>
+                <button onclick="unlockOrSelectSpell('\${s.id}')" class="dk-btn px-2 py-1 rounded text-[10px] font-bold \${unlocked ? 'text-cyan-300' : 'text-purple-300'}">
+                    \${unlocked ? (active ? 'Targeting...' : s.manaCost + 'd') : 'Unlock ' + s.expCost + 'exp'}
+                </button>
+            </div>
+        \`;
+    }).join('');
+}
+
+function openLanModal() { document.getElementById('lan-modal').classList.replace('hidden', 'flex'); renderWorldMaps(); renderLanPeerList(); }
+function closeModal(id) { document.getElementById(id).classList.replace('flex', 'hidden'); }
+function addLog(msg, cls = 'text-stone-300') {
+    const box = document.getElementById('event-log');
+    const d = document.createElement('div');
+    d.className = cls;
+    d.textContent = msg;
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+}
+function showToast(msg) {
+    const b = document.getElementById('toast-box');
+    document.getElementById('toast-msg').textContent = msg;
+    b.style.opacity = '1';
+    clearTimeout(window._t);
+    window._t = setTimeout(() => b.style.opacity = '0', 2500);
+}
+function uid() { return Math.random().toString(36).slice(2, 9); }
+
+function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    controls.update();
+    tickResources(dt);
+    if (state.isRaiding) stepRaid(dt);
+    renderer.render(scene, camera);
+}
+
+window.onload = function () {
+    renderToolbar();
+    renderHireRoster();
+    renderSpellbook();
+    initThreeJS();
+    renderWorldMaps();
+    initSocketLAN();
+    animate();
+};
+`
+};
+
+// ============================================================================
+// UI PREVIEW & CLIENT-SIDE ZIP BUILDER
+// ============================================================================
+function previewSelectedFile() {
+    const filename = document.getElementById('file-preview-select').value;
+    document.getElementById('preview-filename').textContent = filename;
+    document.getElementById('code-preview-box').textContent = PROJECT_FILES[filename] || '';
+}
+
+async function downloadProjectZip() {
+    const badge = document.getElementById('status-badge');
+    badge.textContent = 'Compressing ZIP...';
+
+    const zip = new JSZip();
+    for (const [filepath, content] of Object.entries(PROJECT_FILES)) {
+        zip.file(filepath, content);
+    }
+
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'underlords-sanctum-lan.zip';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+
+    badge.textContent = 'Downloaded underlords-sanctum-lan.zip!';
+}
+
+window.onload = function () {
+    previewSelectedFile();
+};
+</script>
+</body>
+</html>
