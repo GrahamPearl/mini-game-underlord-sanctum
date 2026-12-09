@@ -9,7 +9,6 @@
   },
   "keywords": [
     "dungeon-keeper",
-    "threejs",
     "socketio",
     "lan",
     "multiplayer",
@@ -17,7 +16,7 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "express": "^4.19.2",
+    "express": "^4.22.3",
     "socket.io": "^4.7.5",
     "three": "^0.187.0"
   }

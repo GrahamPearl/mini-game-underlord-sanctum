@@ -349,10 +349,11 @@ const BIOMES = [
 // Global Game State
 let state = {
   keeperId:
-    localStorage.getItem("dk_keeper_id") ||
+    sessionStorage.getItem("dk_keeper_id") ||
     "keeper_" + Math.random().toString(36).slice(2, 8),
+
   keeperName:
-    localStorage.getItem("dk_keeper_name") ||
+    sessionStorage.getItem("dk_keeper_name") ||
     "Underlord_" + Math.floor(100 + Math.random() * 900),
   biome: "Volcanic Basalt",
   wx: 2,
@@ -387,8 +388,8 @@ let state = {
   selectedDefenderId: null, // Currently clicked defender on the 3D map for equipping gear
 };
 
-localStorage.setItem("dk_keeper_id", state.keeperId);
-localStorage.setItem("dk_keeper_name", state.keeperName);
+sessionStorage.setItem("dk_keeper_id", state.keeperId);
+sessionStorage.setItem("dk_keeper_name", state.keeperName);
 
 // Three.js & Socket.IO References
 let socket = null;
@@ -551,7 +552,6 @@ function tickResources(dt) {
       r.diamondCap,
       state.diamonds + r.diamondRate * ticks,
     );
-    state.exp = Math.min(r.expCap, state.exp + r.expRate * ticks);
 
     const gainedExp = r.expRate * ticks;
     state.exp = Math.min(r.expCap, state.exp + gainedExp);
@@ -951,7 +951,9 @@ function spawnEntityMesh(ent) {
     door.castShadow = true;
     g.add(door);
   } else if (ent.category === "creatures") {
-    const def = TOOLS.creatures.find((c) => c.id === ent.type);
+    const def =
+      TOOLS.creatures.find((c) => c.id === ent.type) ||
+      ProgressionRegistry.CREATURE_ROSTER[ent.type];
     const body = new THREE.Mesh(
       new THREE.CylinderGeometry(0.32, 0.4, 1.05, 8),
       new THREE.MeshStandardMaterial({ color: def ? def.color : 0xffffff }),
@@ -1067,7 +1069,21 @@ function applyToolAt(x, z) {
   }
 
   const allTools = [...TOOLS.terrain, ...TOOLS.creatures, ...TOOLS.loot_traps];
-  const tool = allTools.find((i) => i.id === state.selectedTool);
+
+  const legacyTool = allTools.find((i) => i.id === state.selectedTool);
+
+  const progressionCreature =
+    ProgressionRegistry.CREATURE_ROSTER[state.selectedTool];
+
+  const tool =
+    legacyTool ||
+    (progressionCreature
+      ? {
+          ...progressionCreature,
+          cost: progressionCreature.recruitCost?.gold ?? 0,
+        }
+      : null);
+
   if (!tool) return;
 
   if (tool.id === "erase_entity") {
@@ -1394,10 +1410,10 @@ function stopRaidSimulation() {
   });
 
   state.raidUnits
-    .filter((u) => u.team === 'defender' && u.hp > 0)
+    .filter((u) => u.team === "defender" && u.hp > 0)
     .forEach((survivor) => {
-        const ent = state.entities.find((e) => e.id === survivor.sourceEntityId);
-        if (ent) ent.raidsSurvived = (ent.raidsSurvived || 0) + 1;
+      const ent = state.entities.find((e) => e.id === survivor.sourceEntityId);
+      if (ent) ent.raidsSurvived = (ent.raidsSurvived || 0) + 1;
     });
 
   const btnTxt = document.getElementById("raid-btn-text");
@@ -1751,6 +1767,17 @@ function renderLanPeerList() {
     .join("");
 }
 
+function unlockCreature(id) {
+  const c = ProgressionRegistry.CREATURE_ROSTER[id];
+  if (!c || state.unlockedCreatures.includes(id)) return;
+  if (state.exp < c.unlockExpCost)
+    return showToast(`Need ${c.unlockExpCost} exp`);
+  state.exp -= c.unlockExpCost;
+  state.unlockedCreatures.push(id);
+  updateResourceHUD();
+  renderToolbar();
+}
+
 function renderCreaturePalette() {
   const levelInfo = ProgressionRegistry.getUnderlordLevel(state.totalExpEarned);
   const roster = Object.values(ProgressionRegistry.CREATURE_ROSTER);
@@ -1786,27 +1813,28 @@ function renderCreaturePalette() {
 }
 
 function renderToolbar() {
-  ["terrain", "ProgressionRegistry.CREATURE_ROSTER", "loot_traps"].forEach(
-    (c) => {
-      const el = document.getElementById("tab-" + c);
-      if (el) el.classList.toggle("active", c === state.activeCategory);
-    },
-  );
+  ["terrain", "creatures", "loot_traps"].forEach((c) => {
+    const el = document.getElementById("tab-" + c);
+    if (el) el.classList.toggle("active", c === state.activeCategory);
+  });
 
   const row = document.getElementById("tool-buttons-row");
   if (!row) return;
 
-  row.innerHTML = TOOLS[state.activeCategory]
-    .map(
-      (t) => `
+  row.innerHTML =
+    state.activeCategory === "creatures"
+      ? renderCreaturePalette()
+      : TOOLS[state.activeCategory]
+          .map(
+            (t) => `
         <button onclick="state.selectedTool='${t.id}';renderToolbar()" class="dk-btn px-2.5 py-1.5 rounded flex flex-col items-center min-w-[78px] ${state.selectedTool === t.id ? "active" : ""}">
             <span class="text-base">${t.icon}</span>
             <span class="text-[10px] font-bold">${t.name}</span>
             <span class="text-[9px] text-amber-400">${t.cost ? t.cost + "g" : "Free"}</span>
         </button>
     `,
-    )
-    .join("");
+          )
+          .join("");
 }
 
 function setToolCategory(c) {
